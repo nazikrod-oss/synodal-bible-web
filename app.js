@@ -1093,7 +1093,8 @@
     const scroller = $('reader-scroll');
     const blocks = $('verses-list').querySelectorAll('.chapter-block');
     if (!blocks.length) return null;
-    const probeY = scroller.scrollTop + 96;
+    // Switch active chapter as soon as its heading crosses the middle (~52%) of the viewport
+    const probeY = scroller.scrollTop + Math.max(120, scroller.clientHeight * 0.52);
     let active = blocks[0];
     for (const blk of blocks) {
       if (blk.offsetTop <= probeY) active = blk;
@@ -1136,16 +1137,20 @@
       savePosTimer = setTimeout(() => { recordTodayStreak(); saveState(); }, 450);
     }
 
-    // Per-chapter progress (0..1) so thumb snaps back to top when entering next chapter!
-    const probeY = scroller.scrollTop + 96;
+    // Per-chapter progress (0..1) synced to the exact chapter handoff line
+    const probeOffset = Math.max(120, scroller.clientHeight * 0.52);
+    const probeY = scroller.scrollTop + probeOffset;
     const blkTop = active.offsetTop;
-    const blkSpan = Math.max(1, active.offsetHeight - Math.min(scroller.clientHeight * 0.45, active.offsetHeight * 0.35));
-    const fraction = Math.min(1, Math.max(0, (probeY - blkTop) / blkSpan));
+    const blkHeight = Math.max(1, active.offsetHeight);
+    const isFirstLoaded = active === list.firstElementChild;
+    const rawSpan = isFirstLoaded ? Math.max(1, blkHeight - probeOffset * 0.55) : blkHeight;
+    const rawPos = isFirstLoaded ? scroller.scrollTop : (probeY - blkTop);
+    const fraction = Math.min(1, Math.max(0, rawPos / rawSpan));
 
     if (bar) bar.style.width = `${(fraction * 100).toFixed(1)}%`;
 
     if (track && thumb && !scrubberDragging) {
-      const usable = Math.max(1, track.clientHeight - 52);
+      const usable = Math.max(1, track.clientHeight - 54);
       const y = Math.round(fraction * usable);
       thumb.style.transform = `translate3d(0, ${y}px, 0)`;
 
@@ -1153,12 +1158,12 @@
       const verses = active.querySelectorAll('.verse-item');
       let vNum = 1;
       for (const v of verses) {
-        if (blkTop + v.offsetTop <= probeY + 24) vNum = Number(v.dataset.vidx) + 1;
+        if (blkTop + v.offsetTop <= probeY) vNum = Number(v.dataset.vidx) + 1;
         else break;
       }
       if (pill) {
         pill.textContent = `${active.dataset.bookShort} ${cIdx + 1}:${vNum}`;
-        pill.style.transform = `translate3d(0, ${Math.max(0, y + 6)}px, 0)`;
+        pill.style.transform = `translate3d(0, ${Math.max(0, y + 10)}px, 0)`;
       }
     }
 
@@ -1177,37 +1182,52 @@
     const scroller = $('reader-scroll');
     if (!scrubber || !track || !thumb || !scroller) return;
 
-    let frozenBlock = null;
-    let frozenVerses = [];
+    // Pre-cached geometry on pointerdown -> zero DOM reads during drag (120fps smooth!)
+    let cachedRectTop = 0;
+    let cachedUsable = 1;
+    let cachedMinScroll = 0;
+    let cachedMaxScroll = 0;
+    let cachedVerseYs = [];
+    let cachedBookShort = '';
+    let cachedChNum = 1;
+    let lastTickVerse = -1;
 
     const applyDragAt = (clientY) => {
-      if (!frozenBlock) return;
-      const rect = track.getBoundingClientRect();
-      const usable = Math.max(1, rect.height - 52);
-      const frac = Math.min(1, Math.max(0, (clientY - rect.top - 26) / usable));
-      const y = Math.round(frac * usable);
+      const frac = Math.min(1, Math.max(0, (clientY - cachedRectTop - 27) / cachedUsable));
+      const y = Math.round(frac * cachedUsable);
       thumb.style.transform = `translate3d(0, ${y}px, 0)`;
 
-      const bShort = frozenBlock.dataset.bookShort || '';
-      const cIdx = Number(frozenBlock.dataset.chIdx) || 0;
-      const vCount = frozenVerses.length || 1;
-      const targetIdx = Math.min(vCount - 1, Math.max(0, Math.round(frac * (vCount - 1))));
-      const targetVerse = frozenVerses[targetIdx];
-      if (targetVerse) {
-        scroller.scrollTop = Math.max(0, frozenBlock.offsetTop + targetVerse.offsetTop - 76);
+      // Continuous linear scroll interpolation across the chapter (no jerky verse snapping)
+      const targetScroll = Math.round(cachedMinScroll + frac * (cachedMaxScroll - cachedMinScroll));
+      scroller.scrollTop = targetScroll;
+
+      const vCount = cachedVerseYs.length || 1;
+      const vIdx = Math.min(vCount - 1, Math.max(0, Math.round(frac * (vCount - 1))));
+      if (vIdx !== lastTickVerse) {
+        lastTickVerse = vIdx;
+        if (pill) pill.textContent = `${cachedBookShort} ${cachedChNum}:${vIdx + 1}`;
       }
-      if (pill) {
-        pill.textContent = `${bShort} ${cIdx + 1}:${targetIdx + 1}`;
-        pill.style.transform = `translate3d(0, ${Math.max(0, y + 6)}px, 0)`;
-      }
+      if (pill) pill.style.transform = `translate3d(0, ${Math.max(0, y + 10)}px, 0)`;
       const bar = $('read-progress-fill');
       if (bar) bar.style.width = `${(frac * 100).toFixed(1)}%`;
     };
 
     track.addEventListener('pointerdown', (e) => {
-      frozenBlock = getActiveChapterBlock();
-      if (!frozenBlock) return;
-      frozenVerses = Array.from(frozenBlock.querySelectorAll('.verse-item'));
+      const active = getActiveChapterBlock();
+      if (!active) return;
+      const rect = track.getBoundingClientRect();
+      cachedRectTop = rect.top;
+      cachedUsable = Math.max(1, rect.height - 54);
+      const blkTop = active.offsetTop;
+      const verses = Array.from(active.querySelectorAll('.verse-item'));
+      cachedVerseYs = verses.map((v) => Math.max(0, blkTop + v.offsetTop - 76));
+      cachedMinScroll = Math.max(0, blkTop - 68);
+      const lastY = cachedVerseYs.length ? cachedVerseYs[cachedVerseYs.length - 1] : blkTop + active.offsetHeight;
+      cachedMaxScroll = Math.max(cachedMinScroll + 1, Math.min(scroller.scrollHeight - scroller.clientHeight, lastY));
+      cachedBookShort = active.dataset.bookShort || '';
+      cachedChNum = (Number(active.dataset.chIdx) || 0) + 1;
+      lastTickVerse = -1;
+
       scrubberDragging = true;
       scrubber.classList.add('is-dragging');
       scrubber.classList.remove('is-peeking');
@@ -1227,8 +1247,7 @@
       scrubberDragging = false;
       scrubber.classList.remove('is-dragging');
       try { track.releasePointerCapture(e.pointerId); } catch { /* noop */ }
-      frozenBlock = null;
-      frozenVerses = [];
+      cachedVerseYs = [];
       syncReaderScrollState(false);
     };
     track.addEventListener('pointerup', endDrag);
@@ -2208,7 +2227,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v8');
+          const cache = await caches.open('synodal-bible-pwa-v9');
           await cache.put(f, res.clone());
         }
         done++;
