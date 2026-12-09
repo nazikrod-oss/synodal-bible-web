@@ -1066,22 +1066,22 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.56); -webkit-backdrop-filter: blu
   color: var(--accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-.menu-icon-badge svg { width: 19px; height: 19px; color: currentColor; }
-.menu-tint-search { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-.menu-tint-plans { background: rgba(52, 211, 153, 0.16); color: #34d399; }
-.menu-tint-daily { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
-.menu-tint-saved { background: rgba(251, 113, 133, 0.16); color: #fb7185; }
-.menu-tint-settings { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
-.menu-tint-books { background: rgba(167, 139, 250, 0.16); color: #a78bfa; }
-.menu-tint-explorer { background: rgba(96, 165, 250, 0.16); color: #60a5fa; }
-.hub-tint-DESIGN { background: rgba(168, 85, 247, 0.17); color: #c084fc; }
-.hub-tint-TYPOGRAPHY { background: rgba(59, 130, 246, 0.17); color: #60a5fa; }
-.hub-tint-READER_BEHAVIOR { background: rgba(16, 185, 129, 0.17); color: #34d399; }
-.hub-tint-AUDIO_AND_SONGS { background: rgba(244, 63, 94, 0.17); color: #fb7185; }
-.hub-tint-NAVIGATION { background: rgba(245, 158, 11, 0.17); color: #fbbf24; }
-.hub-tint-DATA_AND_ABOUT { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
-.menu-sheet-item strong { display: block; font-size: 14.5px; font-weight: 700; }
-.menu-sheet-item span { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.menu-icon-badge svg { width: 20px; height: 20px; color: currentColor; display: block; }
+.menu-tint-search { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.menu-tint-plans { background: rgba(52, 211, 153, 0.18); color: #34d399; }
+.menu-tint-daily { background: rgba(251, 191, 36, 0.20); color: #fbbf24; }
+.menu-tint-saved { background: rgba(251, 113, 133, 0.18); color: #fb7185; }
+.menu-tint-settings { background: rgba(148, 163, 184, 0.20); color: #e2e8f0; }
+.menu-tint-books { background: rgba(167, 139, 250, 0.18); color: #a78bfa; }
+.menu-tint-explorer { background: rgba(96, 165, 250, 0.18); color: #60a5fa; }
+.hub-tint-DESIGN { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.hub-tint-TYPOGRAPHY { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+.hub-tint-READER_BEHAVIOR { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+.hub-tint-AUDIO_AND_SONGS { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+.hub-tint-NAVIGATION { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+.hub-tint-DATA_AND_ABOUT { background: rgba(148, 163, 184, 0.20); color: #e2e8f0; }
+.menu-sheet-item > div strong { display: block; font-size: 14.5px; font-weight: 700; }
+.menu-sheet-item > div span { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 .sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: var(--border); margin: 0 auto 10px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .sheet-head h1 { margin: 0; font-size: 17px; font-weight: 700; }

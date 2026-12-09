@@ -2423,7 +2423,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v11');
+          const cache = await caches.open('synodal-bible-pwa-v12');
           await cache.put(f, res.clone());
         }
         done++;
