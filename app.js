@@ -60,18 +60,17 @@
     { id: 'settings', label: 'Настройки' }
   ];
 
-  // Exact Android VectorDrawable SVG paths from res/drawable/ic_tab_*.xml
+  // SF Symbols-inspired iOS icons everywhere EXCEPT `explorer` (Проводник keeps original Android compass!)
   const TAB_ICONS_SVG = {
     reader: [
-      { d: 'M2,6.5C2,5.12 3.12,4 4.5,4H9C10.66,4 12,5.34 12,7V20C12,18.9 11.1,18 10,18H4.5C3.12,18 2,16.88 2,15.5V6.5Z', sw: '1.9' },
-      { d: 'M22,6.5C22,5.12 20.88,4 19.5,4H15C13.34,4 12,5.34 12,7V20C12,18.9 12.9,18 14,18H19.5C20.88,18 22,16.88 22,15.5V6.5Z', sw: '1.9' },
-      { d: 'M5.5,8.5H8.5M5.5,12H8.5M15.5,8.5H18.5M15.5,12H18.5', sw: '1.7' }
+      { d: 'M12 6.2c-1.9-1.45-4.7-2.1-8.2-1.85a.8.8 0 0 0-.8.8v12.1a.8.8 0 0 0 .85.8c3.3-.2 6 .4 8.15 1.85 2.15-1.45 4.85-2.05 8.15-1.85a.8.8 0 0 0 .85-.8V5.15a.8.8 0 0 0-.8-.8c-3.5-.25-6.3.4-8.2 1.85Z', sw: '1.75' },
+      { d: 'M12 6.2v13.7', sw: '1.75' }
     ],
     books: [
-      { d: 'M4.5,3.5H9.5C10.05,3.5 10.5,3.95 10.5,4.5V9.5C10.5,10.05 10.05,10.5 9.5,10.5H4.5C3.95,10.5 3.5,10.05 3.5,9.5V4.5C3.5,3.95 3.95,3.5 4.5,3.5Z', sw: '1.9' },
-      { d: 'M14.5,3.5H19.5C20.05,3.5 20.5,3.95 20.5,4.5V9.5C20.5,10.05 20.05,10.5 19.5,10.5H14.5C13.95,10.5 13.5,10.05 13.5,9.5V4.5C13.5,3.95 13.95,3.5 14.5,3.5Z', sw: '1.9' },
-      { d: 'M4.5,13.5H9.5C10.05,13.5 10.5,13.95 10.5,14.5V19.5C10.5,20.05 10.05,20.5 9.5,20.5H4.5C3.95,20.5 3.5,20.05 3.5,19.5V14.5C3.5,13.95 3.95,13.5 4.5,13.5Z', sw: '1.9' },
-      { d: 'M14.5,13.5H19.5C20.05,13.5 20.5,13.95 20.5,14.5V19.5C20.5,20.05 20.05,20.5 19.5,20.5H14.5C13.95,20.5 13.5,20.05 13.5,19.5V14.5C13.5,13.95 13.95,13.5 14.5,13.5Z', sw: '1.9' }
+      { d: 'M5.2 3.5h4.1a1.7 1.7 0 0 1 1.7 1.7v4.1a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7Z', sw: '1.75' },
+      { d: 'M14.7 3.5h4.1a1.7 1.7 0 0 1 1.7 1.7v4.1a1.7 1.7 0 0 1-1.7 1.7h-4.1a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7Z', sw: '1.75' },
+      { d: 'M5.2 13h4.1a1.7 1.7 0 0 1 1.7 1.7v4.1a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7v-4.1A1.7 1.7 0 0 1 5.2 13Z', sw: '1.75' },
+      { d: 'M14.7 13h4.1a1.7 1.7 0 0 1 1.7 1.7v4.1a1.7 1.7 0 0 1-1.7 1.7h-4.1a1.7 1.7 0 0 1-1.7-1.7v-4.1a1.7 1.7 0 0 1 1.7-1.7Z', sw: '1.75' }
     ],
     explorer: [
       { d: 'M10.4,4.5C10.4,2.85 11.1,2.0 12,2.0C12.9,2.0 13.6,2.85 13.6,4.5', sw: '1.8' },
@@ -80,21 +79,23 @@
       { d: 'M10.2,9.3L12,7.0L13.8,9.3M10.2,17.1L12,19.4L13.8,17.1', sw: '1.75' },
       { d: 'M3.9,13.2H5.4M18.6,13.2H20.1M6.3,7.5L7.4,8.6M17.7,7.5L16.6,8.6M6.3,18.9L7.4,17.8M17.7,18.9L16.6,17.8', sw: '1.7' }
     ],
-    menu: [{ d: 'M4.5,6.5H19.5M4.5,12H19.5M4.5,17.5H19.5', sw: '2.0' }],
-    saved: [{ d: 'M6.5,3.5H17.5C18.33,3.5 19,4.17 19,5V20.2C19,20.62 18.52,20.86 18.18,20.61L12,16L5.82,20.61C5.48,20.86 5,20.62 5,20.2V5C5,4.17 5.67,3.5 6.5,3.5Z', sw: '1.9' }],
+    menu: [{ d: 'M4 7h16M4 12h16M4 17h16', sw: '1.85' }],
+    saved: [{ d: 'M6.5 3.5h11A1.5 1.5 0 0 1 19 5v15.4a.6.6 0 0 1-.96.48L12 16.2l-6.04 4.68A.6.6 0 0 1 5 20.4V5a1.5 1.5 0 0 1 1.5-1.5Z', sw: '1.75' }],
     search: [
-      { d: 'M11,4C14.87,4 18,7.13 18,11C18,14.87 14.87,18 11,18C7.13,18 4,14.87 4,11C4,7.13 7.13,4 11,4Z', sw: '2.0' },
-      { d: 'M16.2,16.2L20.5,20.5', sw: '2.1' }
+      { d: 'M10.8 4a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6Z', sw: '1.85' },
+      { d: 'M15.8 15.8L20.2 20.2', sw: '2.0' }
     ],
     plans: [
-      { d: 'M5,4.5H19C19.83,4.5 20.5,5.17 20.5,6V19C20.5,19.83 19.83,20.5 19,20.5H5C4.17,20.5 3.5,19.83 3.5,19V6C3.5,5.17 4.17,4.5 5,4.5Z', sw: '1.8' },
-      { d: 'M8,2.8V6.2M16,2.8V6.2M3.5,9.5H20.5M8.5,14.5L11,17L16,12', sw: '1.8' }
+      { d: 'M5.5 4.8h13A2 2 0 0 1 20.5 6.8v11.7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6.8a2 2 0 0 1 2-2Z', sw: '1.75' },
+      { d: 'M8 3v3.2M16 3v3.2M3.5 9.8h17M9 14.5l2.1 2.1 4.2-4.2', sw: '1.75' }
+    ],
+    daily: [
+      { d: 'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z', sw: '1.75' },
+      { d: 'M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', sw: '1.75' }
     ],
     settings: [
-      { d: 'M4,7H20M4,12H20M4,17H20', sw: '2.0' },
-      { d: 'M9,5C10.1,5 11,5.9 11,7C11,8.1 10.1,9 9,9C7.9,9 7,8.1 7,7C7,5.9 7.9,5 9,5Z', fill: true },
-      { d: 'M15,10C16.1,10 17,10.9 17,12C17,13.1 16.1,14 15,14C13.9,14 13,13.1 13,12C13,10.9 13.9,10 15,10Z', fill: true },
-      { d: 'M10,15C11.1,15 12,15.9 12,17C12,18.1 11.1,19 10,19C8.9,19 8,18.1 8,17C8,15.9 8.9,15 10,15Z', fill: true }
+      { d: 'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z', sw: '1.75' },
+      { d: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z', sw: '1.65' }
     ]
   };
 
@@ -761,7 +762,7 @@
       const row = document.createElement('div');
       row.className = 'glass-card hub-row';
       const iconWrap = document.createElement('span');
-      iconWrap.className = 'hub-icon';
+      iconWrap.className = `hub-icon hub-tint-${cat.id}`;
       iconWrap.setAttribute('aria-hidden', 'true');
       iconWrap.appendChild(makeSettingsHubIcon(cat.id));
       const left = document.createElement('div');
@@ -1515,8 +1516,9 @@
     $('dlg-verse-extra').hidden = true;
     $('dlg-verse-extra').replaceChildren();
     syncHighlightDots(state.highlights[key] || '');
-    $('btn-verse-bookmark').classList.toggle('is-selected', Boolean(state.bookmarks[key]));
-    $('btn-verse-bookmark').textContent = state.bookmarks[key] ? 'Убрать закладку' : 'В закладки';
+    const isBm = Boolean(state.bookmarks[key]);
+    $('btn-verse-bookmark').classList.toggle('is-selected', isBm);
+    $('lbl-verse-bookmark').textContent = isBm ? 'В закладках' : 'Закладка';
     $('dlg-verse').showModal();
   }
 
@@ -2102,7 +2104,6 @@
     $('btn-song-fav').hidden = Boolean(activeSong.isCustom);
     if (activeSong.isCustom) return;
     const isFav = state.favSongs.includes(activeSong.number);
-    $('btn-song-fav').textContent = isFav ? '♥' : '♡';
     $('btn-song-fav').classList.toggle('is-active', isFav);
     $('btn-song-fav').classList.toggle('is-fav', isFav);
   }
@@ -2339,7 +2340,7 @@
   const MENU_SECTIONS = [
     { id: 'search', icon: 'search', title: 'Поиск по Библии', sub: 'Мгновенный офлайн-поиск и переход по ссылке' },
     { id: 'plans', icon: 'plans', title: 'Планы чтения', sub: '8 планов, серия чтения и календарь месяца' },
-    { id: 'daily', icon: 'reader', title: 'Стих дня', sub: 'Ежедневный стих и генератор открыток' },
+    { id: 'daily', icon: 'daily', title: 'Стих дня', sub: 'Ежедневный стих и генератор открыток' },
     { id: 'saved', icon: 'saved', title: 'Закладки и заметки', sub: 'Все сохранённые стихи, выделения и мысли' },
     { id: 'settings', icon: 'settings', title: 'Настройки', sub: 'Стекло, 23 палитры, шрифты и офлайн-кэш' }
   ];
@@ -2362,7 +2363,11 @@
         ? activeTab === item.id.slice(4)
         : (activeTab === 'menu' && activeSub === item.id);
       btn.className = 'menu-sheet-item' + (isCur ? ' is-active' : '');
-      btn.appendChild(makeSvgIcon(item.icon));
+      const icoBadge = document.createElement('span');
+      icoBadge.className = `menu-icon-badge menu-tint-${item.icon}`;
+      icoBadge.setAttribute('aria-hidden', 'true');
+      icoBadge.appendChild(makeSvgIcon(item.icon === 'daily' ? 'daily' : item.icon));
+      btn.appendChild(icoBadge);
       const txt = document.createElement('div');
       const strong = document.createElement('strong');
       strong.textContent = item.title;
@@ -2418,7 +2423,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v10');
+          const cache = await caches.open('synodal-bible-pwa-v11');
           await cache.put(f, res.clone());
         }
         done++;
