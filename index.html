@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-visual="CLASSIC_BOOK" data-corners="BALANCED" data-bar="FLOATING_PILL" data-aurora="off">
+<html lang="ru" data-visual="SOFT_GLASS" data-corners="ROUNDED" data-bar="FLOATING_PILL" data-aurora="off">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
@@ -112,15 +112,12 @@
         </div>
       </section>
 
-      <!-- TAB 4: MENU -->
-      <section class="tab-panel" id="tab-menu" aria-label="Меню">
+      <!-- TAB 4: MENU SECTIONS (opened via sliding Glass Menu Sheet) -->
+      <section class="tab-panel" id="tab-menu" aria-label="Раздел меню">
         <div class="panel-scroll" id="menu-scroll">
-          <div class="menu-pills" role="tablist" id="menu-pills">
-            <button type="button" class="seg-btn is-selected" data-menu-view="search">Поиск</button>
-            <button type="button" class="seg-btn" data-menu-view="plans">Планы</button>
-            <button type="button" class="seg-btn" data-menu-view="daily">Стих дня</button>
-            <button type="button" class="seg-btn" data-menu-view="saved">Закладки</button>
-            <button type="button" class="seg-btn" data-menu-view="settings">Настройки</button>
+          <div class="sub-header glass-card" id="menu-section-header">
+            <span class="sub-header-title" id="menu-section-title">Поиск</span>
+            <button type="button" class="chip-btn" id="btn-open-menu-sheet">Меню ▾</button>
           </div>
 
           <!-- Subview: Bible Search -->
@@ -363,6 +360,16 @@
     <!-- Bottom Navigation Bar (Exact Android VectorDrawable SVG icons) -->
     <nav class="bottom-nav glass-bar" id="bottom-nav" aria-label="Основная навигация"></nav>
   </div>
+
+  <!-- MODAL 0: Sliding Liquid Glass Menu Panel -->
+  <dialog class="sheet-dialog glass-menu-sheet" id="dlg-menu" closedby="any" aria-labelledby="dlg-menu-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="dlg-menu-title">Меню</h1>
+      <form method="dialog"><button type="submit" class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <div class="menu-sheet-list" id="menu-sheet-list"></div>
+  </dialog>
 
   <!-- MODAL 1: Translation Picker -->
   <dialog class="sheet-dialog" id="dlg-translation" closedby="any" aria-labelledby="dlg-trans-title">

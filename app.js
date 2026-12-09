@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'synodal_bible_pwa_state_v2';
+  const STORAGE_KEY = 'synodal_bible_pwa_state_v3';
   const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
   const THEMES = Array.isArray(window.ANDROID_THEMES) ? window.ANDROID_THEMES : [];
   const ACCENTS = Array.isArray(window.ANDROID_ACCENTS) ? window.ANDROID_ACCENTS : [];
@@ -118,14 +118,14 @@
     chapterIdx: 0,
     themeMode: 'BLACK',
     accentId: 'AUTO',
-    visualStyle: 'CLASSIC_BOOK',
-    cornerStyle: 'BALANCED',
+    visualStyle: 'SOFT_GLASS',
+    cornerStyle: 'ROUNDED',
     bottomBarStyle: 'FLOATING_PILL',
     aurora: false,
     customThemeEnabled: false,
     customBg: '#0e1116',
     customText: '#f5f7fa',
-    customAccent: '#4ba3ff',
+    customAccent: '#ffffff',
     fontFamily: 'SERIF',
     fontSize: 18,
     lineHeight: 1.55,
@@ -380,6 +380,11 @@
       }
     }
 
+    if (state.visualStyle === 'SOFT_GLASS') {
+      if (surface.startsWith('#')) surface = hexToRgba(surface, isDark ? 0.56 : 0.72);
+      if (surfaceElev.startsWith('#')) surfaceElev = hexToRgba(surfaceElev, isDark ? 0.78 : 0.88);
+    }
+
     root.style.colorScheme = isDark ? 'dark' : 'light';
     root.style.setProperty('--bg-top', bgTop);
     root.style.setProperty('--bg-mid', bgMid);
@@ -389,12 +394,14 @@
     root.style.setProperty('--surface', surface);
     root.style.setProperty('--surface-elevated', surfaceElev);
     root.style.setProperty('--border', border);
+    root.style.setProperty('--border-start', baseTheme.glassBorderStart || border);
+    root.style.setProperty('--glass-highlight', isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.75)');
     root.style.setProperty('--text-primary', textPrimary);
     root.style.setProperty('--text-secondary', textSecondary);
     root.style.setProperty('--accent', accent);
     root.style.setProperty('--on-accent', onAccent);
-    root.style.setProperty('--accent-soft', hexToRgba(accent.startsWith('#') ? accent : '#4ba3ff', isDark ? 0.20 : 0.14));
-    root.style.setProperty('--pill-active', hexToRgba(accent.startsWith('#') ? accent : '#4ba3ff', isDark ? 0.24 : 0.16));
+    root.style.setProperty('--accent-soft', hexToRgba(accent.startsWith('#') ? accent : '#ffffff', isDark ? 0.14 : 0.12));
+    root.style.setProperty('--pill-active', hexToRgba(accent.startsWith('#') ? accent : '#ffffff', isDark ? 0.16 : 0.14));
 
     const metaTheme = $('meta-theme-color');
     if (metaTheme) metaTheme.setAttribute('content', bgTop.startsWith('#') ? bgTop : '#000000');
@@ -480,7 +487,9 @@
       span.textContent = it.label;
       btn.appendChild(span);
       btn.addEventListener('click', () => {
-        if (isMenuSub) {
+        if (it.id === 'menu') {
+          openMenuSheet();
+        } else if (isMenuSub) {
           switchTab('menu');
           openMenuSubview(it.id);
         } else {
@@ -1673,13 +1682,63 @@
     container.replaceChildren(frag);
   }
 
-  // Navigation
+  // Navigation & Sliding Glass Menu Sheet
+  const MENU_SECTIONS = [
+    { id: 'search', icon: 'search', title: 'Поиск по Библии', sub: 'Мгновенный офлайн-поиск и переход по ссылке' },
+    { id: 'plans', icon: 'plans', title: 'Планы чтения', sub: '8 планов, серия чтения и календарь месяца' },
+    { id: 'daily', icon: 'reader', title: 'Стих дня', sub: 'Ежедневный стих и генератор открыток' },
+    { id: 'saved', icon: 'saved', title: 'Закладки и заметки', sub: 'Все сохранённые стихи, выделения и мысли' },
+    { id: 'settings', icon: 'settings', title: 'Настройки', sub: 'Стекло, 23 палитры, шрифты и офлайн-кэш' }
+  ];
+
+  function openMenuSheet() {
+    const list = $('menu-sheet-list');
+    list.replaceChildren();
+    const activeTab = document.querySelector('.tab-panel.is-active')?.id?.replace('tab-', '') || 'reader';
+    const activeSub = document.querySelector('.menu-subview.is-active')?.id?.replace('menu-view-', '') || '';
+
+    // Add unpinned core tabs if user removed them from bottom bar
+    const extraTabs = [];
+    if (!state.pinnedTabs.includes('books')) extraTabs.push({ id: 'tab:books', icon: 'books', title: 'Книги Библии', sub: 'Быстрый переход по книгам, главам и стихам' });
+    if (!state.pinnedTabs.includes('explorer')) extraTabs.push({ id: 'tab:explorer', icon: 'explorer', title: 'Проводник', sub: '1024 песни с аккордами и мои песни' });
+
+    for (const item of [...extraTabs, ...MENU_SECTIONS]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isCur = item.id.startsWith('tab:')
+        ? activeTab === item.id.slice(4)
+        : (activeTab === 'menu' && activeSub === item.id);
+      btn.className = 'menu-sheet-item' + (isCur ? ' is-active' : '');
+      btn.appendChild(makeSvgIcon(item.icon));
+      const txt = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = item.title;
+      const sub = document.createElement('span');
+      sub.textContent = item.sub;
+      txt.append(strong, sub);
+      btn.appendChild(txt);
+      btn.addEventListener('click', () => {
+        $('dlg-menu').close();
+        if (item.id.startsWith('tab:')) {
+          switchTab(item.id.slice(4));
+        } else {
+          switchTab('menu');
+          openMenuSubview(item.id);
+        }
+      });
+      list.appendChild(btn);
+    }
+    $('dlg-menu').showModal();
+  }
+
   function openMenuSubview(target) {
-    for (const b of document.querySelectorAll('[data-menu-view]')) b.classList.toggle('is-selected', b.dataset.menuView === target);
+    const sec = MENU_SECTIONS.find((s) => s.id === target);
+    $('menu-section-title').textContent = sec ? sec.title : 'Меню';
     for (const v of document.querySelectorAll('.menu-subview')) v.classList.toggle('is-active', v.id === `menu-view-${target}`);
     if (target === 'saved') renderSavedList();
     if (target === 'plans') renderPlans();
     if (target === 'settings') renderSettingsHub();
+    $('menu-scroll').scrollTop = 0;
     renderBottomNav();
   }
 
@@ -1706,7 +1765,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v3');
+          const cache = await caches.open('synodal-bible-pwa-v4');
           await cache.put(f, res.clone());
         }
         done++;
@@ -1831,10 +1890,8 @@
     $('btn-sfont-minus').addEventListener('click', () => { state.songFontSize = Math.max(13, state.songFontSize - 1); saveState(); applyAppearance(); });
     $('btn-sfont-plus').addEventListener('click', () => { state.songFontSize = Math.min(24, state.songFontSize + 1); saveState(); applyAppearance(); });
 
-    // Menu subviews & Calendar
-    for (const btn of document.querySelectorAll('[data-menu-view]')) {
-      btn.addEventListener('click', () => openMenuSubview(btn.dataset.menuView));
-    }
+    // Menu sheet trigger & Calendar
+    $('btn-open-menu-sheet').addEventListener('click', openMenuSheet);
     for (const btn of document.querySelectorAll('[data-search-scope]')) {
       btn.addEventListener('click', () => {
         searchScope = btn.dataset.searchScope;
