@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <div class="aurora-backdrop" aria-hidden="true">
@@ -96,15 +96,23 @@
               <button type="button" class="clear-input-btn" id="btn-clear-song-search" hidden aria-label="Очистить поиск">✕</button>
             </div>
             <div class="explorer-toolbar">
-              <div class="seg-group">
-                <button type="button" class="seg-btn is-selected" id="btn-songs-all">Все (1024)</button>
-                <button type="button" class="seg-btn" id="btn-songs-fav">Избранное (0)</button>
-                <button type="button" class="seg-btn" id="btn-songs-my">Мои (0)</button>
+              <div class="explorer-seg-track glass-card" role="tablist">
+                <button type="button" class="explorer-seg-btn is-selected" id="btn-songs-all">Все (1024)</button>
+                <button type="button" class="explorer-seg-btn" id="btn-songs-fav">Избранное (0)</button>
+                <button type="button" class="explorer-seg-btn" id="btn-songs-my">Мои (0)</button>
               </div>
-              <div class="quick-song-actions">
-                <button type="button" class="chip-btn" id="btn-random-song">Случайная</button>
-                <button type="button" class="chip-btn is-selected" id="btn-chords-quick">Аккорды: Вкл</button>
-                <button type="button" class="chip-btn" id="btn-add-my-song" hidden>+ Добавить</button>
+              <div class="explorer-actions-row">
+                <button type="button" class="explorer-action-btn glass-card" id="btn-random-song">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Случайная песня</span>
+                </button>
+                <button type="button" class="explorer-action-btn glass-card is-selected" id="btn-chords-quick">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm12-2a3 3 0 11-6 0 3 3 0 016 0z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span id="lbl-chords-quick">Аккорды: Вкл</span>
+                </button>
+                <button type="button" class="explorer-action-btn glass-card" id="btn-add-my-song" hidden>
+                  <span>+ Добавить</span>
+                </button>
               </div>
             </div>
           </div>
@@ -481,7 +489,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="themes.js?v=5" defer></script>
-  <script src="app.js?v=5" defer></script>
+  <script src="themes.js?v=6" defer></script>
+  <script src="app.js?v=6" defer></script>
 </body>
 </html>

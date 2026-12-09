@@ -427,6 +427,7 @@
 
     syncSettingsControls();
     renderBottomNav();
+    if (currentBible) renderBooksGrid();
   }
 
   function syncSettingsControls() {
@@ -459,7 +460,8 @@
 
   function updateChordButtons() {
     const qBtn = $('btn-chords-quick');
-    qBtn.textContent = state.showChords ? 'Аккорды: Вкл' : 'Аккорды: Выкл';
+    const qLbl = $('lbl-chords-quick');
+    if (qLbl) qLbl.textContent = state.showChords ? 'Аккорды: Вкл' : 'Аккорды: Выкл';
     qBtn.classList.toggle('is-selected', state.showChords);
     $('btn-song-chords').classList.toggle('is-selected', state.showChords);
     $('song-lyrics').classList.toggle('hide-song-chords', !state.showChords);
@@ -1080,9 +1082,25 @@
     speakNextVerse();
   }
 
+  // Exact Android bookSectionColor(nr, isDark) from BibleModels.kt
+  function bookSectionColor(nr, isDark) {
+    if (nr >= 1 && nr <= 5) return isDark ? '#818cf8' : '#4f46e5';
+    if (nr >= 6 && nr <= 17) return isDark ? '#fbbf24' : '#d97706';
+    if (nr >= 18 && nr <= 22) return isDark ? '#34d399' : '#059669';
+    if (nr >= 23 && nr <= 27) return isDark ? '#f472b6' : '#db2777';
+    if (nr >= 28 && nr <= 39) return isDark ? '#fde047' : '#ca8a04';
+    if (nr >= 40 && nr <= 43) return isDark ? '#fb923c' : '#ea580c';
+    if (nr === 44) return isDark ? '#38bdf8' : '#0284c7';
+    if (nr >= 45 && nr <= 58) return isDark ? '#eab308' : '#a16207';
+    if (nr >= 59 && nr <= 65) return isDark ? '#4ade80' : '#16a34a';
+    if (nr === 66) return isDark ? '#f87171' : '#dc2626';
+    return isDark ? '#a78bfa' : '#7c3aed';
+  }
+
   // Books Grid
   function renderBooksGrid() {
     if (!currentBible) return;
+    const isDark = document.documentElement.style.colorScheme !== 'light';
     const box = $('books-grid-container');
     const backBtn = $('btn-books-back');
     const titleEl = $('books-step-title');
@@ -1111,7 +1129,9 @@
         for (const b of sec.list) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'tile-btn' + (b.nr === state.bookNr ? ' is-current' : '');
+          const isCur = b.nr === state.bookNr;
+          btn.className = 'tile-btn' + (isCur ? ' is-current' : '');
+          btn.style.color = isCur ? '' : bookSectionColor(b.nr, isDark);
           btn.textContent = BOOK_ABBREVS[b.nr] || b.name.slice(0, 4);
           btn.title = b.name;
           btn.addEventListener('click', () => { pickedBookNr = b.nr; booksStep = 'chapters'; renderBooksGrid(); });
@@ -1765,7 +1785,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v5');
+          const cache = await caches.open('synodal-bible-pwa-v6');
           await cache.put(f, res.clone());
         }
         done++;
