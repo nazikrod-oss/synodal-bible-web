@@ -1,13 +1,20 @@
-const CACHE_NAME = 'synodal-bible-pwa-v1';
+const CACHE_NAME = 'synodal-bible-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './themes.js',
   './app.js',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './fonts/pt_serif_regular.ttf',
+  './fonts/lora_regular.ttf',
+  './fonts/philosopher_regular.ttf',
+  './fonts/pt_sans_regular.ttf',
+  './fonts/pt_sans_narrow_regular.ttf',
+  './fonts/pt_mono_regular.ttf',
   './data/bible_synodal.json',
   './data/songs.json'
 ];

@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="ru" data-theme="black" data-aurora="off">
+<html lang="ru" data-visual="CLASSIC_BOOK" data-corners="BALANCED" data-bar="FLOATING_PILL" data-aurora="off">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#000000" id="meta-theme-color">
@@ -23,14 +24,15 @@
     <span class="aurora-blob blob-4"></span>
   </div>
 
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell">
     <!-- Top Bar -->
     <header class="top-bar glass-bar" id="top-bar">
       <button type="button" class="top-title-btn" id="btn-open-books" aria-label="Выбрать книгу и главу">
         <span id="top-bar-title">Бытие 1</span>
-        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div class="top-actions">
+        <button type="button" class="pill-btn" id="btn-parallel-toggle" aria-label="Два перевода" title="Параллельное чтение">⇄</button>
         <button type="button" class="pill-btn" id="btn-tts-toggle" aria-label="Озвучить главу" title="Озвучить главу">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
         </button>
@@ -38,11 +40,11 @@
       </div>
     </header>
 
-    <!-- iOS Install Banner (only shown in Safari browser, hidden in standalone) -->
+    <!-- iOS Install Banner (Safari browser only, hidden in standalone) -->
     <div class="ios-banner glass-card" id="ios-banner" hidden>
       <div class="ios-banner-text">
         <strong>Установите на iPhone</strong>
-        <span>Нажмите «Поделиться» → «На экран „Домой“» — откроется во весь экран и будет работать офлайн.</span>
+        <span>«Поделиться» → «На экран „Домой“» — откроется во весь экран и работает офлайн.</span>
       </div>
       <div class="ios-banner-actions">
         <button type="button" class="chip-btn" id="btn-ios-how">Как?</button>
@@ -50,10 +52,15 @@
       </div>
     </div>
 
-    <!-- Main Viewports (cached via content-visibility for zero-freeze tab switches) -->
+    <!-- Main Viewports -->
     <main class="main-stage">
       <!-- TAB 1: READER -->
       <section class="tab-panel is-active" id="tab-reader" aria-label="Чтение Библии">
+        <div class="parallel-bar glass-card" id="parallel-bar" hidden>
+          <span>Второй перевод:</span>
+          <div class="parallel-chips" id="parallel-chips"></div>
+          <button type="button" class="icon-close-btn" id="btn-close-parallel" aria-label="Закрыть параллельный режим">✕</button>
+        </div>
         <div class="reader-scroll" id="reader-scroll">
           <div class="reader-chapter-head">
             <h1 id="chapter-heading">Бытие, глава 1</h1>
@@ -79,12 +86,12 @@
         </div>
       </section>
 
-      <!-- TAB 3: EXPLORER (1024 SONGS) -->
+      <!-- TAB 3: EXPLORER (1024 SONGS + MY SONGS) -->
       <section class="tab-panel" id="tab-explorer" aria-label="Песенник Проводник">
-        <div class="panel-scroll">
+        <div class="panel-scroll" id="explorer-scroll">
           <div class="explorer-sticky">
             <div class="search-box glass-card">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20.5 20.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
               <input type="search" id="song-search-input" placeholder="Номер, название или строка песни" autocomplete="off" enterkeyhint="search">
               <button type="button" class="clear-input-btn" id="btn-clear-song-search" hidden aria-label="Очистить поиск">✕</button>
             </div>
@@ -92,10 +99,12 @@
               <div class="seg-group">
                 <button type="button" class="seg-btn is-selected" id="btn-songs-all">Все (1024)</button>
                 <button type="button" class="seg-btn" id="btn-songs-fav">Избранное (0)</button>
+                <button type="button" class="seg-btn" id="btn-songs-my">Мои (0)</button>
               </div>
               <div class="quick-song-actions">
-                <button type="button" class="chip-btn" id="btn-random-song">🎲 Случайная</button>
+                <button type="button" class="chip-btn" id="btn-random-song">Случайная</button>
                 <button type="button" class="chip-btn is-selected" id="btn-chords-quick">Аккорды: Вкл</button>
+                <button type="button" class="chip-btn" id="btn-add-my-song" hidden>+ Добавить</button>
               </div>
             </div>
           </div>
@@ -104,25 +113,52 @@
       </section>
 
       <!-- TAB 4: MENU -->
-      <section class="tab-panel" id="tab-menu" aria-label="Меню и настройки">
-        <div class="panel-scroll">
-          <!-- Menu sub-nav pills -->
-          <div class="menu-pills" role="tablist">
+      <section class="tab-panel" id="tab-menu" aria-label="Меню">
+        <div class="panel-scroll" id="menu-scroll">
+          <div class="menu-pills" role="tablist" id="menu-pills">
             <button type="button" class="seg-btn is-selected" data-menu-view="search">Поиск</button>
+            <button type="button" class="seg-btn" data-menu-view="plans">Планы</button>
             <button type="button" class="seg-btn" data-menu-view="daily">Стих дня</button>
             <button type="button" class="seg-btn" data-menu-view="saved">Закладки</button>
-            <button type="button" class="seg-btn" data-menu-view="settings">Дизайн и настройки</button>
+            <button type="button" class="seg-btn" data-menu-view="settings">Настройки</button>
           </div>
 
           <!-- Subview: Bible Search -->
           <div class="menu-subview is-active" id="menu-view-search">
             <div class="search-box glass-card">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-              <input type="search" id="bible-search-input" placeholder="Поиск по всей Библии (от 3 букв)" autocomplete="off" enterkeyhint="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20.5 20.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+              <input type="search" id="bible-search-input" placeholder="Поиск по Библии или ссылка (Ин 3:16)" autocomplete="off" enterkeyhint="search">
               <button type="button" class="clear-input-btn" id="btn-clear-bible-search" hidden aria-label="Очистить">✕</button>
             </div>
-            <p class="muted-hint" id="bible-search-meta">Ищет мгновенно и офлайн по всем 66 книгам выбранного перевода.</p>
+            <div class="seg-group" style="margin-top:8px">
+              <button type="button" class="seg-btn is-selected" data-search-scope="all">Вся Библия</button>
+              <button type="button" class="seg-btn" data-search-scope="ot">Ветхий Завет</button>
+              <button type="button" class="seg-btn" data-search-scope="nt">Новый Завет</button>
+            </div>
+            <p class="muted-hint" id="bible-search-meta">Ищет мгновенно и офлайн по всем 66 книгам.</p>
             <div class="results-list" id="bible-search-results"></div>
+          </div>
+
+          <!-- Subview: Reading Plans + Compact Full-Month Streak Calendar -->
+          <div class="menu-subview" id="menu-view-plans">
+            <div class="glass-card streak-card">
+              <div class="streak-top">
+                <div>
+                  <div class="streak-count" id="streak-count">Серия: 0 дн.</div>
+                  <div class="streak-sub" id="streak-sub">Отмечайте прочитанные дни — календарь сохранит серию.</div>
+                </div>
+                <div class="month-nav">
+                  <button type="button" class="mini-nav-btn" id="btn-cal-prev" aria-label="Предыдущий месяц">‹</button>
+                  <span id="cal-month-label">Декабрь</span>
+                  <button type="button" class="mini-nav-btn" id="btn-cal-next" aria-label="Следующий месяц">›</button>
+                </div>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true">
+                <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+              </div>
+              <div class="cal-grid" id="cal-grid"></div>
+            </div>
+            <div id="plans-container"></div>
           </div>
 
           <!-- Subview: Daily Verse -->
@@ -133,8 +169,9 @@
               <div class="daily-ref" id="daily-verse-ref"></div>
               <div class="daily-actions">
                 <button type="button" class="primary-btn" id="btn-daily-open">Открыть в главе</button>
+                <button type="button" class="chip-btn" id="btn-daily-card">Открытка</button>
                 <button type="button" class="chip-btn" id="btn-daily-share">Поделиться</button>
-                <button type="button" class="chip-btn" id="btn-daily-random">Случайный стих</button>
+                <button type="button" class="chip-btn" id="btn-daily-random">Случайный</button>
               </div>
             </div>
           </div>
@@ -142,75 +179,180 @@
           <!-- Subview: Bookmarks & Notes -->
           <div class="menu-subview" id="menu-view-saved">
             <div class="glass-card saved-summary">
-              <span id="saved-stats">Закладок: 0 • Заметок: 0</span>
+              <span id="saved-stats">Закладок: 0 • Выделений: 0 • Заметок: 0</span>
             </div>
             <div class="results-list" id="saved-list"></div>
           </div>
 
-          <!-- Subview: Settings & Design -->
+          <!-- Subview: 6-Panel Settings Hub (matches Android SettingsScreen) -->
           <div class="menu-subview" id="menu-view-settings">
-            <div class="glass-card settings-card">
-              <h2>Дизайн и палитра</h2>
-              <p class="card-desc">Выберите настроение приложения — каждая тема работает полностью офлайн.</p>
-              <div class="theme-grid" id="theme-grid"></div>
-              <label class="toggle-row">
-                <div>
-                  <strong>Переливающийся фон</strong>
-                  <span>Цвета текущей темы мягко и неспешно перетекают на фоне.</span>
-                </div>
-                <input type="checkbox" id="chk-aurora">
-              </label>
+            <!-- Hub view -->
+            <div id="settings-hub"></div>
+
+            <!-- Sub-panel header -->
+            <div class="sub-header glass-card" id="settings-sub-header" hidden>
+              <button type="button" class="back-inline-btn" id="btn-settings-back">← Настройки</button>
+              <span class="sub-header-title" id="settings-sub-title">Раздел</span>
             </div>
 
-            <div class="glass-card settings-card">
-              <h2>Текст и чтение</h2>
-              <div class="range-row">
-                <div class="range-head">
-                  <span>Размер шрифта</span>
-                  <strong id="lbl-font-size">18 px</strong>
-                </div>
-                <input type="range" id="rng-font-size" min="14" max="28" step="1" value="18">
-              </div>
-              <div class="range-row">
-                <div class="range-head">
-                  <span>Межстрочный интервал</span>
-                  <strong id="lbl-line-height">1.55</strong>
-                </div>
-                <input type="range" id="rng-line-height" min="1.25" max="2.0" step="0.05" value="1.55">
-              </div>
-              <div class="font-row">
-                <button type="button" class="chip-btn is-selected" data-font="serif">Книжный</button>
-                <button type="button" class="chip-btn" data-font="sans">Современный</button>
-                <button type="button" class="chip-btn" data-font="mono">Строгий</button>
-              </div>
-              <label class="toggle-row">
-                <div>
-                  <strong>Номера стихов</strong>
-                  <span>Показывать номера перед каждым стихом.</span>
-                </div>
-                <input type="checkbox" id="chk-verse-nums" checked>
-              </label>
-              <label class="toggle-row">
-                <div>
-                  <strong>Вставки в скобках [ ]</strong>
-                  <span>Показывать традиционные вставки в Синодальном переводе.</span>
-                </div>
-                <input type="checkbox" id="chk-brackets" checked>
-              </label>
-            </div>
-
-            <div class="glass-card settings-card">
-              <h2>Офлайн-доступ и резервная копия</h2>
-              <p class="card-desc" id="offline-status-text">Синодальный перевод и все 1024 песни кэшируются автоматически. Можно скачать и остальные переводы для чтения без интернета.</p>
-              <div class="settings-btn-row">
-                <button type="button" class="primary-btn" id="btn-cache-all">Скачать все 4 перевода офлайн</button>
-              </div>
-              <div class="settings-btn-row">
-                <button type="button" class="chip-btn" id="btn-export-backup">Сохранить копию</button>
-                <label class="chip-btn file-btn">
-                  Загрузить копию
-                  <input type="file" id="inp-import-backup" accept="application/json" hidden>
+            <!-- Panel: DESIGN -->
+            <div class="settings-panel" id="spanel-DESIGN" hidden>
+              <div class="glass-card settings-card">
+                <h2>Стиль интерфейса</h2>
+                <p class="card-desc">Определяет, как выглядят карточки, рамки и фон.</p>
+                <div class="stack-options" id="visual-style-list"></div>
+                <div class="sub-label">Скругление углов</div>
+                <div class="font-row" id="corner-style-row"></div>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Переливающийся фон</strong>
+                    <span>Цвета текущей темы мягко и неспешно перетекают на фоне.</span>
+                  </div>
+                  <input type="checkbox" id="chk-aurora">
                 </label>
+              </div>
+
+              <div class="glass-card settings-card">
+                <h2>Палитра (23 темы)</h2>
+                <p class="card-desc">Готовые палитры на любой вкус — или соберите свою вручную.</p>
+                <div class="theme-grid" id="theme-grid"></div>
+                <div class="sub-label">Цвет акцента</div>
+                <div class="accent-grid" id="accent-grid"></div>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Свой конструктор цветов</strong>
+                    <span>Задайте фон, текст и акцент сами.</span>
+                  </div>
+                  <input type="checkbox" id="chk-custom-theme">
+                </label>
+                <div id="custom-theme-box" class="custom-color-box" hidden>
+                  <label><span>Фон</span><input type="color" id="clr-custom-bg" value="#0e1116"></label>
+                  <label><span>Текст</span><input type="color" id="clr-custom-text" value="#f5f7fa"></label>
+                  <label><span>Акцент</span><input type="color" id="clr-custom-accent" value="#4ba3ff"></label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel: TYPOGRAPHY -->
+            <div class="settings-panel" id="spanel-TYPOGRAPHY" hidden>
+              <div class="glass-card settings-card">
+                <h2>Текст и типографика</h2>
+                <p class="card-desc">Подгоните шрифт, отступы и вид стихов так, чтобы глазам было легко.</p>
+                <div class="range-row">
+                  <div class="range-head"><span>Размер шрифта</span><strong id="lbl-font-size">18 px</strong></div>
+                  <input type="range" id="rng-font-size" min="14" max="30" step="1" value="18">
+                </div>
+                <div class="range-row">
+                  <div class="range-head"><span>Межстрочный интервал</span><strong id="lbl-line-height">1.55</strong></div>
+                  <input type="range" id="rng-line-height" min="1.25" max="2.1" step="0.05" value="1.55">
+                </div>
+                <div class="sub-label">Шрифт (кириллические книжные)</div>
+                <div class="font-row" id="font-family-row"></div>
+                <div class="sub-label">Насыщенность</div>
+                <div class="font-row" id="font-weight-row"></div>
+                <div class="sub-label">Выравнивание</div>
+                <div class="font-row" id="text-align-row"></div>
+                <div class="sub-label">Поля экрана</div>
+                <div class="font-row" id="margins-row"></div>
+                <div class="sub-label">Отступ между стихами</div>
+                <div class="font-row" id="verse-spacing-row"></div>
+                <div class="sub-label">Межбуквенный интервал</div>
+                <div class="font-row" id="letter-spacing-row"></div>
+                <div class="sub-label">Номера стихов</div>
+                <div class="font-row" id="verse-num-style-row"></div>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Красная строка</strong>
+                    <span>Небольшой отступ в начале каждого стиха, как в бумажной книге.</span>
+                  </div>
+                  <input type="checkbox" id="chk-first-indent">
+                </label>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Вставки в скобках [ ]</strong>
+                    <span>Показывает вставки в квадратных скобках из Синодального перевода.</span>
+                  </div>
+                  <input type="checkbox" id="chk-brackets" checked>
+                </label>
+              </div>
+            </div>
+
+            <!-- Panel: READER_BEHAVIOR -->
+            <div class="settings-panel" id="spanel-READER_BEHAVIOR" hidden>
+              <div class="glass-card settings-card">
+                <h2>Экран и управление</h2>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Полноэкранное чтение по двойному тапу</strong>
+                    <span>Двойное нажатие по тексту скрывает верхнюю и нижнюю панели.</span>
+                  </div>
+                  <input type="checkbox" id="chk-immersive-tap" checked>
+                </label>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Свайп влево/вправо для смены главы</strong>
+                    <span>Листайте главы горизонтальным свайпом, как страницы книги.</span>
+                  </div>
+                  <input type="checkbox" id="chk-swipe-chapters" checked>
+                </label>
+              </div>
+            </div>
+
+            <!-- Panel: AUDIO_AND_SONGS -->
+            <div class="settings-panel" id="spanel-AUDIO_AND_SONGS" hidden>
+              <div class="glass-card settings-card">
+                <h2>Озвучка и «Проводник»</h2>
+                <label class="toggle-row">
+                  <div>
+                    <strong>Аккорды в песеннике «Проводник»</strong>
+                    <span>Показывает аккорды над строчками. Их можно включить или скрыть и прямо в «Проводнике».</span>
+                  </div>
+                  <input type="checkbox" id="chk-song-chords" checked>
+                </label>
+                <div class="range-row" style="margin-top:10px">
+                  <div class="range-head"><span>Скорость озвучки глав</span><strong id="lbl-tts-rate">1.0×</strong></div>
+                  <input type="range" id="rng-tts-rate" min="0.7" max="1.5" step="0.05" value="1.0">
+                </div>
+                <div class="range-row">
+                  <div class="range-head"><span>Скорость автопрокрутки песен</span><strong id="lbl-song-speed">1.0×</strong></div>
+                  <input type="range" id="rng-song-speed" min="0.5" max="2.5" step="0.1" value="1.0">
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel: NAVIGATION -->
+            <div class="settings-panel" id="spanel-NAVIGATION" hidden>
+              <div class="glass-card settings-card">
+                <h2>Вид нижней панели</h2>
+                <div class="stack-options" id="bottom-bar-style-list"></div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Вкладки в нижней панели</h2>
+                <p class="card-desc">Выберите, какие разделы держать в быстром доступе между «Чтением» и «Меню» (от 1 до 3).</p>
+                <div class="font-row" id="pinned-tabs-row"></div>
+              </div>
+            </div>
+
+            <!-- Panel: DATA_AND_ABOUT -->
+            <div class="settings-panel" id="spanel-DATA_AND_ABOUT" hidden>
+              <div class="glass-card settings-card">
+                <h2>Офлайн-доступ и резервная копия</h2>
+                <p class="card-desc" id="offline-status-text">Синодальный перевод, шрифты и 1024 песни кэшируются автоматически. Можно скачать и остальные переводы + перекрёстные ссылки.</p>
+                <div class="settings-btn-row">
+                  <button type="button" class="primary-btn" id="btn-cache-all">Скачать всё офлайн (4 перевода + ссылки)</button>
+                </div>
+                <div class="settings-btn-row">
+                  <button type="button" class="chip-btn" id="btn-export-backup">Сохранить копию</button>
+                  <label class="chip-btn file-btn">
+                    Загрузить копию
+                    <input type="file" id="inp-import-backup" accept="application/json" hidden>
+                  </label>
+                </div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Приватность и о приложении</h2>
+                <p class="card-desc">Никакой регистрации, рекламы и скрытого сбора данных — только спокойное чтение. Все закладки, выделения, заметки, планы и настройки хранятся только в памяти вашего iPhone.</p>
+                <p class="card-desc" style="margin-bottom:0">Синодальная Библия • iOS Web PWA • 4 перевода + 1024 песни «Проводника» + 29 237 перекрёстных ссылок.</p>
               </div>
             </div>
           </div>
@@ -218,25 +360,8 @@
       </section>
     </main>
 
-    <!-- Bottom Navigation Bar -->
-    <nav class="bottom-nav glass-bar" aria-label="Основная навигация">
-      <button type="button" class="nav-item is-active" data-tab="reader">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-        <span>Чтение</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="books">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>
-        <span>Книги</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="explorer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-        <span>Проводник</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="menu">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-        <span>Меню</span>
-      </button>
-    </nav>
+    <!-- Bottom Navigation Bar (Exact Android VectorDrawable SVG icons) -->
+    <nav class="bottom-nav glass-bar" id="bottom-nav" aria-label="Основная навигация"></nav>
   </div>
 
   <!-- MODAL 1: Translation Picker -->
@@ -249,7 +374,7 @@
     <div class="translation-list" id="translation-list"></div>
   </dialog>
 
-  <!-- MODAL 2: Verse Actions & Note -->
+  <!-- MODAL 2: Verse Actions, Cross-References, 4-Translation Comparison & Quote Card -->
   <dialog class="sheet-dialog" id="dlg-verse" closedby="any" aria-labelledby="dlg-verse-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
@@ -265,12 +390,16 @@
       <button type="button" class="hl-dot hl-none" data-hl="" aria-label="Убрать выделение">✕</button>
     </div>
     <div class="sheet-actions-grid">
-      <button type="button" class="chip-btn" id="btn-verse-bookmark">Закладка</button>
+      <button type="button" class="chip-btn" id="btn-verse-bookmark">В закладки</button>
+      <button type="button" class="chip-btn" id="btn-verse-card">Открытка</button>
+      <button type="button" class="chip-btn" id="btn-verse-compare">Сравнить (4)</button>
+      <button type="button" class="chip-btn" id="btn-verse-xrefs">Ссылки</button>
       <button type="button" class="chip-btn" id="btn-verse-copy">Копировать</button>
       <button type="button" class="chip-btn" id="btn-verse-share">Поделиться</button>
     </div>
+    <div id="dlg-verse-extra" class="verse-extra-box" hidden></div>
     <label class="note-label" for="dlg-verse-note">Личная заметка</label>
-    <textarea id="dlg-verse-note" rows="3" placeholder="Запишите мысль или молитву к стиху..."></textarea>
+    <textarea id="dlg-verse-note" rows="3" maxlength="4000" placeholder="Запишите мысль или молитву к стиху..."></textarea>
     <div class="sheet-footer">
       <button type="button" class="primary-btn" id="btn-verse-save-note">Сохранить заметку</button>
     </div>
@@ -306,7 +435,29 @@
     </div>
   </dialog>
 
-  <!-- MODAL 4: iOS Install Help -->
+  <!-- MODAL 4: Add Custom Song -->
+  <dialog class="sheet-dialog" id="dlg-add-song" closedby="any" aria-labelledby="dlg-add-song-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="dlg-add-song-title">Добавить свою песню</h1>
+      <form method="dialog"><button type="submit" class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <div class="settings-btn-row" style="margin-bottom:10px">
+      <label class="chip-btn file-btn">
+        Импорт из .txt
+        <input type="file" id="inp-import-song-txt" accept=".txt,text/plain" hidden>
+      </label>
+    </div>
+    <label class="note-label" for="inp-custom-song-title">Название</label>
+    <input type="text" id="inp-custom-song-title" class="text-input" maxlength="140" placeholder="Название песни">
+    <label class="note-label" for="inp-custom-song-lyrics" style="margin-top:8px">Текст и аккорды (в скобках [Am])</label>
+    <textarea id="inp-custom-song-lyrics" rows="7" maxlength="16000" placeholder="1. [Em]Строчка песни..."></textarea>
+    <div class="sheet-footer">
+      <button type="button" class="primary-btn" id="btn-save-custom-song">Сохранить песню</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL 5: iOS Install Help -->
   <dialog class="sheet-dialog" id="dlg-ios-help" closedby="any" aria-labelledby="dlg-ios-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
@@ -316,13 +467,14 @@
     <ol class="ios-steps">
       <li>Откройте эту страницу именно в <strong>Safari</strong>.</li>
       <li>Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) внизу экрана.</li>
-      <li>Пролистайте меню и выберите <strong>«На экран „Домой“»</strong> → <strong>«Добавить»</strong>.</li>
+      <li>Выберите <strong>«На экран „Домой“»</strong> → <strong>«Добавить»</strong>.</li>
       <li>Готово — иконка появится на рабочем столе iPhone, а приложение будет открываться во весь экран и работать без интернета.</li>
     </ol>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="themes.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

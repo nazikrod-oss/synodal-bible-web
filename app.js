@@ -1,26 +1,102 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'synodal_bible_pwa_state_v1';
+  const STORAGE_KEY = 'synodal_bible_pwa_state_v2';
+  const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+  const THEMES = Array.isArray(window.ANDROID_THEMES) ? window.ANDROID_THEMES : [];
+  const ACCENTS = Array.isArray(window.ANDROID_ACCENTS) ? window.ANDROID_ACCENTS : [];
+
   const TRANSLATIONS = [
-    { id: 'synodal', short: 'СИН', title: 'Синодальный перевод', sub: 'Классический русский (1876)', file: 'data/bible_synodal.json' },
-    { id: 'rbo', short: 'РБО', title: 'Современный перевод (РБО)', sub: 'Российское библейское общество', file: 'data/bible_rbo.json' },
-    { id: 'nrt', short: 'НРП', title: 'Новый русский перевод (НРП)', sub: 'Современный литературный', file: 'data/bible_nrt.json' },
-    { id: 'crtb', short: 'СОВ', title: 'Современный перевод', sub: 'Смысловой русский перевод', file: 'data/bible_crtb.json' }
+    { id: 'synodal', short: 'СИН', title: 'Синодальный перевод', sub: '66 книг • Классический русский (1876)', file: 'data/bible_synodal.json' },
+    { id: 'rbo', short: 'РБО', title: 'Современный перевод (РБО)', sub: '66 книг • Российское библейское общество', file: 'data/bible_rbo.json' },
+    { id: 'nrt', short: 'НРП', title: 'Новый русский перевод (НРП)', sub: '66 книг • Современный литературный', file: 'data/bible_nrt.json' },
+    { id: 'crtb', short: 'СОВ', title: 'Современный перевод', sub: '66 книг • Смысловой русский перевод', file: 'data/bible_crtb.json' }
   ];
 
-  const THEMES = [
-    { id: 'black', title: 'Чёрная OLED', swatch: '#000000', accent: '#4ba3ff', themeColor: '#000000' },
-    { id: 'bordeaux', title: 'Бордовый бархат', swatch: '#231118', accent: '#e07b8f', themeColor: '#1a0d12' },
-    { id: 'copper', title: 'Окисленная медь', swatch: '#132325', accent: '#52b7a8', themeColor: '#0e1a1b' },
-    { id: 'terracotta', title: 'Терракота', swatch: '#261a16', accent: '#e0825f', themeColor: '#1d1411' },
-    { id: 'blue', title: 'Глубокий синий', swatch: '#141f28', accent: '#6798b4', themeColor: '#0f171e' },
-    { id: 'matcha', title: 'Киото Матча', swatch: '#e6ecde', accent: '#4c7542', themeColor: '#eef2e8' },
-    { id: 'bauhaus', title: 'Баухаус бетон', swatch: '#e4e2dc', accent: '#c4432b', themeColor: '#ecebe7' },
-    { id: 'quartz', title: 'Розовый кварц', swatch: '#f2e6e9', accent: '#a64d68', themeColor: '#f7eff1' },
-    { id: 'sepia', title: 'Сепия бумага', swatch: '#efe5d0', accent: '#9c5221', themeColor: '#f6efe0' },
-    { id: 'light', title: 'Светлая', swatch: '#f7f8fa', accent: '#1d6fd6', themeColor: '#f7f8fa' }
+  const VISUAL_STYLES = [
+    { id: 'CLASSIC_BOOK', title: 'Книжная классика', sub: 'Матовый фон и чёткие карточки. Никаких лишних бликов.' },
+    { id: 'EDITORIAL_MINIMAL', title: 'Швейцарский минимализм', sub: 'Тонкие рамки, строгая вёрстка и много свободного пространства.' },
+    { id: 'EINK_PAPER', title: 'Электронные чернила', sub: 'Как страница читалки: плоский лист, высокий контраст и без размытия.' },
+    { id: 'MONASTIC_SLUZHEBNIK', title: 'Книжный устав', sub: 'В духе старых печатных изданий: тёплая бумага и книжные акценты.' },
+    { id: 'SOFT_GLASS', title: 'Мягкое стекло', sub: 'Полупрозрачные панели с мягким свечением на фоне.' }
   ];
+
+  const CORNER_STYLES = [
+    { id: 'SHARP', title: 'Строгие' },
+    { id: 'BALANCED', title: 'Умеренные' },
+    { id: 'ROUNDED', title: 'Мягкие' }
+  ];
+
+  const BOTTOM_BAR_STYLES = [
+    { id: 'FLOATING_PILL', title: 'Парящая капсула', sub: 'С отступами от краёв, иконками и подписями.' },
+    { id: 'COMPACT_ICONS', title: 'Только иконки', sub: 'Узкая и аккуратная — ничего лишнего.' },
+    { id: 'CLASSIC_DOCK', title: 'Классическая планка', sub: 'Во всю ширину экрана, с тонкой верхней линией.' }
+  ];
+
+  const FONTS = [
+    { id: 'SERIF', title: 'Книжный', css: "'PT Serif', Georgia, serif" },
+    { id: 'LORA', title: 'Антиква Lora', css: "'Lora', Georgia, serif" },
+    { id: 'PHILOSOPHER', title: 'Philosopher', css: "'Philosopher', Georgia, serif" },
+    { id: 'SANS', title: 'Современный', css: "'PT Sans', -apple-system, sans-serif" },
+    { id: 'CONDENSED', title: 'Компактный', css: "'PT Sans Narrow', -apple-system, sans-serif" },
+    { id: 'MONO', title: 'Строгий', css: "'PT Mono', ui-monospace, monospace" }
+  ];
+
+  const SETTINGS_CATEGORIES = [
+    { id: 'DESIGN', title: 'Дизайн и оформление', sub: 'Стиль интерфейса, палитры, акценты и скругления' },
+    { id: 'TYPOGRAPHY', title: 'Текст и типографика', sub: 'Шрифт, размер, интервалы, поля и номера стихов' },
+    { id: 'READER_BEHAVIOR', title: 'Экран и управление', sub: 'Жесты, полноэкранный режим и перелистывание' },
+    { id: 'AUDIO_AND_SONGS', title: 'Озвучка и Проводник', sub: 'Скорость чтения вслух, автопрокрутка и аккорды' },
+    { id: 'NAVIGATION', title: 'Нижняя навигация', sub: 'Вид панели и порядок закреплённых вкладок' },
+    { id: 'DATA_AND_ABOUT', title: 'Данные и о приложении', sub: 'Офлайн-кэш, резервная копия и приватность' }
+  ];
+
+  const PINNABLE_TABS = [
+    { id: 'books', label: 'Книги' },
+    { id: 'explorer', label: 'Проводник' },
+    { id: 'plans', label: 'Планы' },
+    { id: 'search', label: 'Поиск' },
+    { id: 'saved', label: 'Закладки' },
+    { id: 'settings', label: 'Настройки' }
+  ];
+
+  // Exact Android VectorDrawable SVG paths from res/drawable/ic_tab_*.xml
+  const TAB_ICONS_SVG = {
+    reader: [
+      { d: 'M2,6.5C2,5.12 3.12,4 4.5,4H9C10.66,4 12,5.34 12,7V20C12,18.9 11.1,18 10,18H4.5C3.12,18 2,16.88 2,15.5V6.5Z', sw: '1.9' },
+      { d: 'M22,6.5C22,5.12 20.88,4 19.5,4H15C13.34,4 12,5.34 12,7V20C12,18.9 12.9,18 14,18H19.5C20.88,18 22,16.88 22,15.5V6.5Z', sw: '1.9' },
+      { d: 'M5.5,8.5H8.5M5.5,12H8.5M15.5,8.5H18.5M15.5,12H18.5', sw: '1.7' }
+    ],
+    books: [
+      { d: 'M4.5,3.5H9.5C10.05,3.5 10.5,3.95 10.5,4.5V9.5C10.5,10.05 10.05,10.5 9.5,10.5H4.5C3.95,10.5 3.5,10.05 3.5,9.5V4.5C3.5,3.95 3.95,3.5 4.5,3.5Z', sw: '1.9' },
+      { d: 'M14.5,3.5H19.5C20.05,3.5 20.5,3.95 20.5,4.5V9.5C20.5,10.05 20.05,10.5 19.5,10.5H14.5C13.95,10.5 13.5,10.05 13.5,9.5V4.5C13.5,3.95 13.95,3.5 14.5,3.5Z', sw: '1.9' },
+      { d: 'M4.5,13.5H9.5C10.05,13.5 10.5,13.95 10.5,14.5V19.5C10.5,20.05 10.05,20.5 9.5,20.5H4.5C3.95,20.5 3.5,20.05 3.5,19.5V14.5C3.5,13.95 3.95,13.5 4.5,13.5Z', sw: '1.9' },
+      { d: 'M14.5,13.5H19.5C20.05,13.5 20.5,13.95 20.5,14.5V19.5C20.5,20.05 20.05,20.5 19.5,20.5H14.5C13.95,20.5 13.5,20.05 13.5,19.5V14.5C13.5,13.95 13.95,13.5 14.5,13.5Z', sw: '1.9' }
+    ],
+    explorer: [
+      { d: 'M10.4,4.5C10.4,2.85 11.1,2.0 12,2.0C12.9,2.0 13.6,2.85 13.6,4.5', sw: '1.8' },
+      { d: 'M12,4.7A8.5,8.5 0 1,0 12,21.7A8.5,8.5 0 1,0 12,4.7Z', sw: '1.85' },
+      { d: 'M12,11.0A2.2,2.2 0 1,0 12,15.4A2.2,2.2 0 1,0 12,11.0Z', sw: '1.75' },
+      { d: 'M10.2,9.3L12,7.0L13.8,9.3M10.2,17.1L12,19.4L13.8,17.1', sw: '1.75' },
+      { d: 'M3.9,13.2H5.4M18.6,13.2H20.1M6.3,7.5L7.4,8.6M17.7,7.5L16.6,8.6M6.3,18.9L7.4,17.8M17.7,18.9L16.6,17.8', sw: '1.7' }
+    ],
+    menu: [{ d: 'M4.5,6.5H19.5M4.5,12H19.5M4.5,17.5H19.5', sw: '2.0' }],
+    saved: [{ d: 'M6.5,3.5H17.5C18.33,3.5 19,4.17 19,5V20.2C19,20.62 18.52,20.86 18.18,20.61L12,16L5.82,20.61C5.48,20.86 5,20.62 5,20.2V5C5,4.17 5.67,3.5 6.5,3.5Z', sw: '1.9' }],
+    search: [
+      { d: 'M11,4C14.87,4 18,7.13 18,11C18,14.87 14.87,18 11,18C7.13,18 4,14.87 4,11C4,7.13 7.13,4 11,4Z', sw: '2.0' },
+      { d: 'M16.2,16.2L20.5,20.5', sw: '2.1' }
+    ],
+    plans: [
+      { d: 'M5,4.5H19C19.83,4.5 20.5,5.17 20.5,6V19C20.5,19.83 19.83,20.5 19,20.5H5C4.17,20.5 3.5,19.83 3.5,19V6C3.5,5.17 4.17,4.5 5,4.5Z', sw: '1.8' },
+      { d: 'M8,2.8V6.2M16,2.8V6.2M3.5,9.5H20.5M8.5,14.5L11,17L16,12', sw: '1.8' }
+    ],
+    settings: [
+      { d: 'M4,7H20M4,12H20M4,17H20', sw: '2.0' },
+      { d: 'M9,5C10.1,5 11,5.9 11,7C11,8.1 10.1,9 9,9C7.9,9 7,8.1 7,7C7,5.9 7.9,5 9,5Z', fill: true },
+      { d: 'M15,10C16.1,10 17,10.9 17,12C17,13.1 16.1,14 15,14C13.9,14 13,13.1 13,12C13,10.9 13.9,10 15,10Z', fill: true },
+      { d: 'M10,15C11.1,15 12,15.9 12,17C12,18.1 11.1,19 10,19C8.9,19 8,18.1 8,17C8,15.9 8.9,15 10,15Z', fill: true }
+    ]
+  };
 
   const BOOK_ABBREVS = {
     1:'Быт',2:'Исх',3:'Лев',4:'Чис',5:'Втор',6:'Нав',7:'Суд',8:'Руф',9:'1Цар',10:'2Цар',
@@ -32,29 +108,57 @@
     60:'2Фес',61:'1Тим',62:'2Тим',63:'Тит',64:'Флм',65:'Евр',66:'Откр'
   };
 
+  const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
   const DEFAULT_STATE = {
     translationId: 'synodal',
+    secondaryTranslationId: 'rbo',
+    parallelMode: false,
     bookNr: 1,
     chapterIdx: 0,
-    theme: 'black',
+    themeMode: 'BLACK',
+    accentId: 'AUTO',
+    visualStyle: 'CLASSIC_BOOK',
+    cornerStyle: 'BALANCED',
+    bottomBarStyle: 'FLOATING_PILL',
     aurora: false,
-    fontFamily: 'serif',
+    customThemeEnabled: false,
+    customBg: '#0e1116',
+    customText: '#f5f7fa',
+    customAccent: '#4ba3ff',
+    fontFamily: 'SERIF',
     fontSize: 18,
     lineHeight: 1.55,
-    showVerseNums: true,
+    fontWeight: 'REGULAR',
+    textAlign: 'JUSTIFY',
+    marginSize: 'NORMAL',
+    verseSpacing: 'NORMAL',
+    letterSpacing: 'NORMAL',
+    verseNumStyle: 'CLASSIC',
+    firstLineIndent: false,
     showBrackets: true,
+    immersiveDoubleTap: true,
+    swipeChapters: true,
     showChords: true,
+    ttsRate: 1.0,
+    songScrollSpeed: 1.0,
     songFontSize: 16,
-    bookmarks: {},   // "bookNr:chIdx:vIdx" -> { bookNr, chIdx, vIdx, ref, text }
-    highlights: {},  // "bookNr:chIdx:vIdx" -> "gold"|"blue"|"green"|"rose"
-    notes: {},       // "bookNr:chIdx:vIdx" -> { bookNr, chIdx, vIdx, ref, text, note }
-    favSongs: [],    // [number, ...]
+    pinnedTabs: ['books', 'explorer'],
+    bookmarks: {},
+    highlights: {},
+    notes: {},
+    favSongs: [],
+    customSongs: [],
+    completedPlanDays: {},
+    streakDays: [],
     iosBannerDismissed: false
   };
 
   let state = loadState();
   const bibleCache = new Map();
   let currentBible = null;
+  let secondaryBible = null;
+  let crossRefsMap = null;
   let songs = [];
   let songFilterMode = 'all';
   let activeSong = null;
@@ -62,30 +166,103 @@
   let autoScrollRaf = 0;
   let autoScrollLastTs = 0;
   let activeVerseCtx = null;
-  let booksStep = 'books'; // 'books' | 'chapters' | 'verses'
+  let booksStep = 'books';
   let pickedBookNr = state.bookNr;
   let pickedChapterIdx = state.chapterIdx;
   let ttsActive = false;
   let ttsVerseIdx = 0;
   let dailyVerseCtx = null;
+  let searchScope = 'all';
+  let activeSettingsPanel = null;
+  let settingsHubScrollTop = 0;
+  let expandedPlanId = null;
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth();
   let toastTimer = 0;
 
   const $ = (id) => document.getElementById(id);
+
+  // Prototype-pollution safe object sanitizer for localStorage & JSON backup import
+  function stripUnsafeKeys(val, depth = 0) {
+    if (depth > 6 || val === null || typeof val !== 'object') return val;
+    if (Array.isArray(val)) return val.slice(0, 5000).map((x) => stripUnsafeKeys(x, depth + 1));
+    const clean = Object.create(null);
+    for (const [k, v] of Object.entries(val)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      clean[k] = stripUnsafeKeys(v, depth + 1);
+    }
+    return clean;
+  }
+
+  function sanitizeState(raw) {
+    const safe = stripUnsafeKeys(raw);
+    const out = structuredClone(DEFAULT_STATE);
+    if (!safe || typeof safe !== 'object') return out;
+    const isHex = (s) => typeof s === 'string' && /^#[0-9a-fA-F]{6}$/.test(s);
+    if (TRANSLATIONS.some((t) => t.id === safe.translationId)) out.translationId = safe.translationId;
+    if (TRANSLATIONS.some((t) => t.id === safe.secondaryTranslationId)) out.secondaryTranslationId = safe.secondaryTranslationId;
+    out.parallelMode = Boolean(safe.parallelMode);
+    if (Number.isInteger(safe.bookNr) && safe.bookNr >= 1 && safe.bookNr <= 66) out.bookNr = safe.bookNr;
+    if (Number.isInteger(safe.chapterIdx) && safe.chapterIdx >= 0 && safe.chapterIdx < 160) out.chapterIdx = safe.chapterIdx;
+    if (THEMES.some((t) => t.id === safe.themeMode)) out.themeMode = safe.themeMode;
+    if (ACCENTS.some((a) => a.id === safe.accentId)) out.accentId = safe.accentId;
+    if (VISUAL_STYLES.some((v) => v.id === safe.visualStyle)) out.visualStyle = safe.visualStyle;
+    if (CORNER_STYLES.some((c) => c.id === safe.cornerStyle)) out.cornerStyle = safe.cornerStyle;
+    if (BOTTOM_BAR_STYLES.some((b) => b.id === safe.bottomBarStyle)) out.bottomBarStyle = safe.bottomBarStyle;
+    out.aurora = Boolean(safe.aurora);
+    out.customThemeEnabled = Boolean(safe.customThemeEnabled);
+    if (isHex(safe.customBg)) out.customBg = safe.customBg;
+    if (isHex(safe.customText)) out.customText = safe.customText;
+    if (isHex(safe.customAccent)) out.customAccent = safe.customAccent;
+    if (FONTS.some((f) => f.id === safe.fontFamily)) out.fontFamily = safe.fontFamily;
+    if (typeof safe.fontSize === 'number') out.fontSize = Math.min(30, Math.max(14, Math.round(safe.fontSize)));
+    if (typeof safe.lineHeight === 'number') out.lineHeight = Math.min(2.1, Math.max(1.25, safe.lineHeight));
+    if (['REGULAR', 'MEDIUM'].includes(safe.fontWeight)) out.fontWeight = safe.fontWeight;
+    if (['START', 'JUSTIFY'].includes(safe.textAlign)) out.textAlign = safe.textAlign;
+    if (['NARROW', 'NORMAL', 'WIDE'].includes(safe.marginSize)) out.marginSize = safe.marginSize;
+    if (['COMPACT', 'NORMAL', 'SPACIOUS'].includes(safe.verseSpacing)) out.verseSpacing = safe.verseSpacing;
+    if (['TIGHT', 'NORMAL', 'RELAXED'].includes(safe.letterSpacing)) out.letterSpacing = safe.letterSpacing;
+    if (['CLASSIC', 'SUPERSCRIPT', 'SUBTLE', 'HIDDEN'].includes(safe.verseNumStyle)) out.verseNumStyle = safe.verseNumStyle;
+    out.firstLineIndent = Boolean(safe.firstLineIndent);
+    out.showBrackets = safe.showBrackets !== false;
+    out.immersiveDoubleTap = safe.immersiveDoubleTap !== false;
+    out.swipeChapters = safe.swipeChapters !== false;
+    out.showChords = safe.showChords !== false;
+    if (typeof safe.ttsRate === 'number') out.ttsRate = Math.min(1.5, Math.max(0.7, safe.ttsRate));
+    if (typeof safe.songScrollSpeed === 'number') out.songScrollSpeed = Math.min(2.5, Math.max(0.5, safe.songScrollSpeed));
+    if (typeof safe.songFontSize === 'number') out.songFontSize = Math.min(24, Math.max(13, Math.round(safe.songFontSize)));
+    if (Array.isArray(safe.pinnedTabs)) {
+      const valid = safe.pinnedTabs.filter((id) => PINNABLE_TABS.some((p) => p.id === id)).slice(0, 3);
+      if (valid.length >= 1) out.pinnedTabs = valid;
+    }
+    if (safe.bookmarks && typeof safe.bookmarks === 'object') out.bookmarks = Object.assign({}, safe.bookmarks);
+    if (safe.highlights && typeof safe.highlights === 'object') out.highlights = Object.assign({}, safe.highlights);
+    if (safe.notes && typeof safe.notes === 'object') out.notes = Object.assign({}, safe.notes);
+    if (Array.isArray(safe.favSongs)) out.favSongs = safe.favSongs.filter((n) => Number.isInteger(n) && n >= 1 && n <= 1024);
+    if (Array.isArray(safe.customSongs)) {
+      out.customSongs = safe.customSongs
+        .filter((s) => s && typeof s.title === 'string' && typeof s.lyrics === 'string')
+        .slice(0, 200)
+        .map((s) => ({ id: String(s.id || Date.now()), title: s.title.slice(0, 140), lyrics: s.lyrics.slice(0, 16000) }));
+    }
+    if (safe.completedPlanDays && typeof safe.completedPlanDays === 'object') out.completedPlanDays = Object.assign({}, safe.completedPlanDays);
+    if (Array.isArray(safe.streakDays)) out.streakDays = safe.streakDays.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-400);
+    out.iosBannerDismissed = Boolean(safe.iosBannerDismissed);
+    return out;
+  }
 
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_STATE);
-      return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      return sanitizeState(JSON.parse(raw));
     } catch {
       return structuredClone(DEFAULT_STATE);
     }
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch { /* storage full */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* quota */ }
   }
 
   function showToast(msg) {
@@ -94,6 +271,47 @@
     el.classList.add('is-shown');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('is-shown'), 2200);
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return hex;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  function isColorDark(hex) {
+    const c = hex.replace('#', '');
+    if (c.length !== 6) return true;
+    const r = parseInt(c.slice(0, 2), 16) / 255;
+    const g = parseInt(c.slice(2, 4), 16) / 255;
+    const b = parseInt(c.slice(4, 6), 16) / 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 0.52;
+  }
+
+  function makeSvgIcon(tabId) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const paths = TAB_ICONS_SVG[tabId] || TAB_ICONS_SVG.menu;
+    for (const p of paths) {
+      const el = document.createElementNS(ns, 'path');
+      el.setAttribute('d', p.d);
+      if (p.fill) {
+        el.setAttribute('fill', 'currentColor');
+      } else {
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', 'currentColor');
+        el.setAttribute('stroke-width', p.sw || '1.9');
+        el.setAttribute('stroke-linecap', 'round');
+        el.setAttribute('stroke-linejoin', 'round');
+      }
+      svg.appendChild(el);
+    }
+    return svg;
   }
 
   // Safari <dialog closedby="any"> fallback (Modern Web Guidance)
@@ -119,89 +337,364 @@
     }
   }
 
-  // Apply theme & typography tokens
+  // Apply all 23 Android themes + 14 accents + 5 visual styles + typography
   function applyAppearance() {
     const root = document.documentElement;
-    root.dataset.theme = state.theme;
+    root.dataset.visual = state.visualStyle;
+    root.dataset.corners = state.cornerStyle;
+    root.dataset.bar = state.bottomBarStyle;
     root.dataset.aurora = state.aurora ? 'on' : 'off';
 
-    const themeObj = THEMES.find((t) => t.id === state.theme) || THEMES[0];
-    const metaTheme = $('meta-theme-color');
-    if (metaTheme) metaTheme.setAttribute('content', themeObj.themeColor);
-
-    const fontMap = {
-      serif: 'Georgia, "Times New Roman", serif',
-      sans: '-apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif',
-      mono: '"SF Mono", ui-monospace, Menlo, Consolas, monospace'
+    const baseTheme = THEMES.find((t) => t.id === state.themeMode) || THEMES[0] || {
+      isDark: true, bgTop: '#000000', bgMid: '#050507', bgBottom: '#000000',
+      orbPrimary: '#1e293b', orbSecondary: '#0f172a', glassSurface: 'rgba(14,14,18,0.92)',
+      glassSurfaceElevated: 'rgba(21,21,27,0.96)', glassPillActive: 'rgba(75,163,255,0.16)',
+      glassBorderEnd: 'rgba(255,255,255,0.14)', textPrimary: '#f5f7fa', textSecondary: '#9aa4b2',
+      accent: '#4ba3ff', onAccent: '#ffffff', accentSoft: 'rgba(75,163,255,0.18)'
     };
-    root.style.setProperty('--reader-font', fontMap[state.fontFamily] || fontMap.serif);
+
+    let bgTop = baseTheme.bgTop, bgMid = baseTheme.bgMid, bgBottom = baseTheme.bgBottom;
+    let textPrimary = baseTheme.textPrimary, textSecondary = baseTheme.textSecondary;
+    let isDark = baseTheme.isDark;
+    let accent = baseTheme.accent;
+    let onAccent = baseTheme.onAccent || '#ffffff';
+    let surface = baseTheme.glassSurface;
+    let surfaceElev = baseTheme.glassSurfaceElevated;
+    let border = baseTheme.glassBorderEnd;
+
+    if (state.customThemeEnabled) {
+      bgTop = bgMid = bgBottom = state.customBg;
+      isDark = isColorDark(state.customBg);
+      textPrimary = state.customText;
+      textSecondary = hexToRgba(state.customText, 0.68);
+      accent = state.customAccent;
+      onAccent = isColorDark(accent) ? '#ffffff' : '#111827';
+      surface = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
+      surfaceElev = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.07)';
+      border = isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.14)';
+    } else if (state.accentId !== 'AUTO') {
+      const accObj = ACCENTS.find((a) => a.id === state.accentId);
+      if (accObj) {
+        accent = isDark ? accObj.dark : accObj.light;
+        onAccent = isColorDark(accent) ? '#ffffff' : '#111827';
+      }
+    }
+
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+    root.style.setProperty('--bg-top', bgTop);
+    root.style.setProperty('--bg-mid', bgMid);
+    root.style.setProperty('--bg-bottom', bgBottom);
+    root.style.setProperty('--orb-1', state.customThemeEnabled ? accent : baseTheme.orbPrimary);
+    root.style.setProperty('--orb-2', state.customThemeEnabled ? bgTop : baseTheme.orbSecondary);
+    root.style.setProperty('--surface', surface);
+    root.style.setProperty('--surface-elevated', surfaceElev);
+    root.style.setProperty('--border', border);
+    root.style.setProperty('--text-primary', textPrimary);
+    root.style.setProperty('--text-secondary', textSecondary);
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--on-accent', onAccent);
+    root.style.setProperty('--accent-soft', hexToRgba(accent.startsWith('#') ? accent : '#4ba3ff', isDark ? 0.20 : 0.14));
+    root.style.setProperty('--pill-active', hexToRgba(accent.startsWith('#') ? accent : '#4ba3ff', isDark ? 0.24 : 0.16));
+
+    const metaTheme = $('meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', bgTop.startsWith('#') ? bgTop : '#000000');
+
+    const fontObj = FONTS.find((f) => f.id === state.fontFamily) || FONTS[0];
+    const padMap = { NARROW: '10px', NORMAL: '16px', WIDE: '26px' };
+    const gapMap = { COMPACT: '2px', NORMAL: '6px', SPACIOUS: '12px' };
+    const lsMap = { TIGHT: '-0.01em', NORMAL: '0em', RELAXED: '0.025em' };
+
+    root.style.setProperty('--reader-font', fontObj.css);
     root.style.setProperty('--reader-size', `${state.fontSize}px`);
     root.style.setProperty('--reader-lh', String(state.lineHeight));
+    root.style.setProperty('--reader-weight', state.fontWeight === 'MEDIUM' ? '500' : '400');
+    root.style.setProperty('--reader-align', state.textAlign === 'START' ? 'left' : 'justify');
+    root.style.setProperty('--reader-pad-x', padMap[state.marginSize] || '16px');
+    root.style.setProperty('--verse-gap', gapMap[state.verseSpacing] || '6px');
+    root.style.setProperty('--reader-ls', lsMap[state.letterSpacing] || '0em');
     root.style.setProperty('--song-size', `${state.songFontSize}px`);
 
-    $('verses-list').classList.toggle('hide-verse-nums', !state.showVerseNums);
+    const vList = $('verses-list');
+    vList.className = `verses-list vnum-${state.verseNumStyle}${state.firstLineIndent ? ' first-indent' : ''}`;
     $('song-lyrics').classList.toggle('hide-song-chords', !state.showChords);
 
+    syncSettingsControls();
+    renderBottomNav();
+  }
+
+  function syncSettingsControls() {
     $('chk-aurora').checked = state.aurora;
+    $('chk-custom-theme').checked = state.customThemeEnabled;
+    $('custom-theme-box').hidden = !state.customThemeEnabled;
+    $('clr-custom-bg').value = state.customBg;
+    $('clr-custom-text').value = state.customText;
+    $('clr-custom-accent').value = state.customAccent;
     $('rng-font-size').value = state.fontSize;
     $('lbl-font-size').textContent = `${state.fontSize} px`;
     $('rng-line-height').value = state.lineHeight;
     $('lbl-line-height').textContent = state.lineHeight.toFixed(2);
-    $('chk-verse-nums').checked = state.showVerseNums;
+    $('chk-first-indent').checked = state.firstLineIndent;
     $('chk-brackets').checked = state.showBrackets;
+    $('chk-immersive-tap').checked = state.immersiveDoubleTap;
+    $('chk-swipe-chapters').checked = state.swipeChapters;
+    $('chk-song-chords').checked = state.showChords;
+    $('rng-tts-rate').value = state.ttsRate;
+    $('lbl-tts-rate').textContent = `${state.ttsRate.toFixed(2)}×`;
+    $('rng-song-speed').value = state.songScrollSpeed;
+    $('lbl-song-speed').textContent = `${state.songScrollSpeed.toFixed(1)}×`;
 
-    for (const btn of document.querySelectorAll('[data-font]')) {
-      btn.classList.toggle('is-selected', btn.dataset.font === state.fontFamily);
-    }
     updateChordButtons();
-    renderThemeGrid();
+    renderSettingsHub();
+    renderDesignOptions();
+    renderTypographyOptions();
+    renderNavOptions();
   }
 
   function updateChordButtons() {
     const qBtn = $('btn-chords-quick');
     qBtn.textContent = state.showChords ? 'Аккорды: Вкл' : 'Аккорды: Выкл';
     qBtn.classList.toggle('is-selected', state.showChords);
-    const sBtn = $('btn-song-chords');
-    sBtn.classList.toggle('is-selected', state.showChords);
+    $('btn-song-chords').classList.toggle('is-selected', state.showChords);
     $('song-lyrics').classList.toggle('hide-song-chords', !state.showChords);
   }
 
-  function renderThemeGrid() {
-    const grid = $('theme-grid');
-    grid.replaceChildren();
+  function renderBottomNav() {
+    const nav = $('bottom-nav');
+    const activeTab = document.querySelector('.tab-panel.is-active')?.id?.replace('tab-', '') || 'reader';
+    const items = [
+      { id: 'reader', label: 'Чтение' },
+      ...state.pinnedTabs.map((id) => PINNABLE_TABS.find((p) => p.id === id)).filter(Boolean),
+      { id: 'menu', label: 'Меню' }
+    ];
+    nav.replaceChildren();
+    for (const it of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isMenuSub = ['plans', 'search', 'saved', 'settings'].includes(it.id);
+      const isSelected = isMenuSub
+        ? (activeTab === 'menu' && document.querySelector(`#menu-view-${it.id}.is-active`))
+        : activeTab === it.id;
+      btn.className = 'nav-item' + (isSelected ? ' is-active' : '');
+      btn.appendChild(makeSvgIcon(it.id));
+      const span = document.createElement('span');
+      span.textContent = it.label;
+      btn.appendChild(span);
+      btn.addEventListener('click', () => {
+        if (isMenuSub) {
+          switchTab('menu');
+          openMenuSubview(it.id);
+        } else {
+          switchTab(it.id);
+        }
+      });
+      nav.appendChild(btn);
+    }
+  }
+
+  // Settings Hub (6 panels + scroll position preserved!)
+  function renderSettingsHub() {
+    const hub = $('settings-hub');
+    hub.hidden = activeSettingsPanel !== null;
+    $('settings-sub-header').hidden = activeSettingsPanel === null;
+    for (const p of document.querySelectorAll('.settings-panel')) {
+      p.hidden = p.id !== `spanel-${activeSettingsPanel}`;
+    }
+    if (activeSettingsPanel !== null) {
+      const cat = SETTINGS_CATEGORIES.find((c) => c.id === activeSettingsPanel);
+      $('settings-sub-title').textContent = cat ? cat.title : 'Настройки';
+      return;
+    }
+    hub.replaceChildren();
+    const curTheme = THEMES.find((t) => t.id === state.themeMode)?.title || state.themeMode;
+    const curFont = FONTS.find((f) => f.id === state.fontFamily)?.title || 'Шрифт';
+    const curBar = BOTTOM_BAR_STYLES.find((b) => b.id === state.bottomBarStyle)?.title || '';
+    const badges = {
+      DESIGN: state.customThemeEnabled ? 'Своя' : curTheme,
+      TYPOGRAPHY: `${curFont} • ${state.fontSize}`,
+      READER_BEHAVIOR: state.swipeChapters ? 'Свайпы вкл' : 'Кнопки',
+      AUDIO_AND_SONGS: state.showChords ? 'Аккорды вкл' : 'Без аккордов',
+      NAVIGATION: curBar,
+      DATA_AND_ABOUT: 'Офлайн'
+    };
+    for (const cat of SETTINGS_CATEGORIES) {
+      const row = document.createElement('div');
+      row.className = 'glass-card hub-row';
+      const left = document.createElement('div');
+      left.className = 'hub-row-left';
+      const t = document.createElement('div');
+      t.className = 'hub-row-title';
+      t.textContent = cat.title;
+      const s = document.createElement('div');
+      s.className = 'hub-row-sub';
+      s.textContent = cat.sub;
+      left.append(t, s);
+      const b = document.createElement('span');
+      b.className = 'hub-badge';
+      b.textContent = badges[cat.id] || '';
+      row.append(left, b);
+      row.addEventListener('click', () => {
+        settingsHubScrollTop = $('menu-scroll').scrollTop;
+        activeSettingsPanel = cat.id;
+        renderSettingsHub();
+        $('menu-scroll').scrollTop = 0;
+      });
+      hub.appendChild(row);
+    }
+  }
+
+  function renderChipRow(containerId, options, currentId, onPick) {
+    const el = $(containerId);
+    el.replaceChildren();
+    for (const opt of options) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn' + (opt.id === currentId ? ' is-selected' : '');
+      btn.textContent = opt.title;
+      btn.addEventListener('click', () => onPick(opt.id));
+      el.appendChild(btn);
+    }
+  }
+
+  function renderDesignOptions() {
+    const vList = $('visual-style-list');
+    vList.replaceChildren();
+    for (const st of VISUAL_STYLES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stack-opt' + (state.visualStyle === st.id ? ' is-selected' : '');
+      const left = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = st.title;
+      const sub = document.createElement('span');
+      sub.textContent = st.sub;
+      left.append(strong, sub);
+      btn.appendChild(left);
+      if (state.visualStyle === st.id) {
+        const chk = document.createElement('strong');
+        chk.textContent = '✓';
+        btn.appendChild(chk);
+      }
+      btn.addEventListener('click', () => { state.visualStyle = st.id; saveState(); applyAppearance(); });
+      vList.appendChild(btn);
+    }
+
+    renderChipRow('corner-style-row', CORNER_STYLES, state.cornerStyle, (id) => {
+      state.cornerStyle = id; saveState(); applyAppearance();
+    });
+
+    const tGrid = $('theme-grid');
+    tGrid.replaceChildren();
     for (const t of THEMES) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'theme-chip' + (state.theme === t.id ? ' is-selected' : '');
+      btn.className = 'theme-chip' + (!state.customThemeEnabled && state.themeMode === t.id ? ' is-selected' : '');
       const sw = document.createElement('span');
       sw.className = 'theme-swatch';
-      sw.style.background = `linear-gradient(135deg, ${t.swatch} 55%, ${t.accent} 55%)`;
+      sw.style.background = `linear-gradient(135deg, ${t.bgMid} 55%, ${t.accent} 55%)`;
       const lbl = document.createElement('span');
       lbl.textContent = t.title;
       btn.append(sw, lbl);
       btn.addEventListener('click', () => {
-        state.theme = t.id;
+        state.customThemeEnabled = false;
+        state.themeMode = t.id;
         saveState();
         applyAppearance();
       });
-      grid.appendChild(btn);
+      tGrid.appendChild(btn);
+    }
+
+    const aGrid = $('accent-grid');
+    aGrid.replaceChildren();
+    for (const a of ACCENTS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'accent-dot' + (state.accentId === a.id ? ' is-selected' : '');
+      btn.style.background = a.id === 'AUTO' ? 'conic-gradient(#e07b8f,#52b7a8,#e0825f,#6798b4,#e07b8f)' : a.swatch;
+      btn.title = a.title;
+      btn.setAttribute('aria-label', a.title);
+      if (state.accentId === a.id) btn.textContent = '✓';
+      btn.addEventListener('click', () => {
+        state.accentId = a.id;
+        saveState();
+        applyAppearance();
+      });
+      aGrid.appendChild(btn);
     }
   }
 
-  // Bible Loading & Rendering
+  function renderTypographyOptions() {
+    renderChipRow('font-family-row', FONTS, state.fontFamily, (id) => { state.fontFamily = id; saveState(); applyAppearance(); });
+    renderChipRow('font-weight-row', [{ id: 'REGULAR', title: 'Обычное' }, { id: 'MEDIUM', title: 'Плотнее' }], state.fontWeight, (id) => { state.fontWeight = id; saveState(); applyAppearance(); });
+    renderChipRow('text-align-row', [{ id: 'START', title: 'По краю' }, { id: 'JUSTIFY', title: 'По ширине' }], state.textAlign, (id) => { state.textAlign = id; saveState(); applyAppearance(); });
+    renderChipRow('margins-row', [{ id: 'NARROW', title: 'Узкие' }, { id: 'NORMAL', title: 'Обычные' }, { id: 'WIDE', title: 'Широкие' }], state.marginSize, (id) => { state.marginSize = id; saveState(); applyAppearance(); });
+    renderChipRow('verse-spacing-row', [{ id: 'COMPACT', title: 'Плотное' }, { id: 'NORMAL', title: 'Обычное' }, { id: 'SPACIOUS', title: 'Просторное' }], state.verseSpacing, (id) => { state.verseSpacing = id; saveState(); applyAppearance(); });
+    renderChipRow('letter-spacing-row', [{ id: 'TIGHT', title: 'Плотное' }, { id: 'NORMAL', title: 'Обычное' }, { id: 'RELAXED', title: 'Воздушное' }], state.letterSpacing, (id) => { state.letterSpacing = id; saveState(); applyAppearance(); });
+    renderChipRow('verse-num-style-row', [{ id: 'CLASSIC', title: 'Акцент' }, { id: 'SUPERSCRIPT', title: 'Надстрочный' }, { id: 'SUBTLE', title: 'Тихий' }, { id: 'HIDDEN', title: 'Скрыть' }], state.verseNumStyle, (id) => { state.verseNumStyle = id; saveState(); applyAppearance(); });
+  }
+
+  function renderNavOptions() {
+    const bList = $('bottom-bar-style-list');
+    bList.replaceChildren();
+    for (const st of BOTTOM_BAR_STYLES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stack-opt' + (state.bottomBarStyle === st.id ? ' is-selected' : '');
+      const left = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = st.title;
+      const sub = document.createElement('span');
+      sub.textContent = st.sub;
+      left.append(strong, sub);
+      btn.appendChild(left);
+      btn.addEventListener('click', () => { state.bottomBarStyle = st.id; saveState(); applyAppearance(); });
+      bList.appendChild(btn);
+    }
+
+    const pRow = $('pinned-tabs-row');
+    pRow.replaceChildren();
+    for (const tab of PINNABLE_TABS) {
+      const active = state.pinnedTabs.includes(tab.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn' + (active ? ' is-selected' : '');
+      btn.textContent = tab.label;
+      btn.addEventListener('click', () => {
+        if (active) {
+          if (state.pinnedTabs.length <= 1) { showToast('Нужна хотя бы 1 вкладка'); return; }
+          state.pinnedTabs = state.pinnedTabs.filter((x) => x !== tab.id);
+        } else {
+          if (state.pinnedTabs.length >= 3) { showToast('Максимум 3 вкладки'); return; }
+          state.pinnedTabs = [...state.pinnedTabs, tab.id];
+        }
+        saveState();
+        applyAppearance();
+      });
+      pRow.appendChild(btn);
+    }
+  }
+
+  // Bible Loading & Parallel Mode
   async function loadBible(id) {
     if (bibleCache.has(id)) return bibleCache.get(id);
     const meta = TRANSLATIONS.find((t) => t.id === id) || TRANSLATIONS[0];
     const resp = await fetch(meta.file);
-    if (!resp.ok) throw new Error(`Failed to load ${meta.file}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     bibleCache.set(id, data);
     return data;
   }
 
-  function getBook(nr) {
-    if (!currentBible) return null;
-    return currentBible.books.find((b) => b.nr === nr) || currentBible.books[0];
+  async function loadCrossRefs() {
+    if (crossRefsMap) return crossRefsMap;
+    const resp = await fetch('data/cross_references.json');
+    if (!resp.ok) throw new Error('xrefs unavailable');
+    crossRefsMap = await resp.json();
+    return crossRefsMap;
+  }
+
+  function getBook(nr, bible = currentBible) {
+    if (!bible) return null;
+    return bible.books.find((b) => b.nr === nr) || bible.books[0];
   }
 
   function formatVerseText(raw) {
@@ -209,8 +702,43 @@
     return raw.replace(/\s*\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
   }
 
-  function verseKey(bNr, cIdx, vIdx) {
-    return `${bNr}:${cIdx}:${vIdx}`;
+  function verseKey(bNr, cIdx, vIdx) { return `${bNr}:${cIdx}:${vIdx}`; }
+
+  function recordTodayStreak() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!state.streakDays.includes(today)) {
+      state.streakDays.push(today);
+      state.streakDays.sort();
+      saveState();
+    }
+  }
+
+  function renderParallelBar() {
+    const bar = $('parallel-bar');
+    bar.hidden = !state.parallelMode;
+    $('btn-parallel-toggle').classList.toggle('is-active', state.parallelMode);
+    if (!state.parallelMode) return;
+    const chips = $('parallel-chips');
+    chips.replaceChildren();
+    for (const t of TRANSLATIONS) {
+      if (t.id === state.translationId) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn' + (t.id === state.secondaryTranslationId ? ' is-selected' : '');
+      btn.textContent = t.short;
+      btn.addEventListener('click', async () => {
+        state.secondaryTranslationId = t.id;
+        saveState();
+        try {
+          secondaryBible = await loadBible(t.id);
+          renderParallelBar();
+          renderChapter(null, $('reader-scroll').scrollTop);
+        } catch {
+          showToast('Скачайте переводы для офлайн-режима');
+        }
+      });
+      chips.appendChild(btn);
+    }
   }
 
   function renderChapter(scrollToVerseIdx = null, preserveScrollTop = null) {
@@ -220,14 +748,17 @@
     if (state.chapterIdx < 0) state.chapterIdx = 0;
 
     const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
+    const secMeta = TRANSLATIONS.find((t) => t.id === state.secondaryTranslationId);
     $('top-bar-title').textContent = `${book.name} ${state.chapterIdx + 1}`;
     $('btn-translation').textContent = meta.short;
     $('chapter-heading').textContent = `${book.name}, глава ${state.chapterIdx + 1}`;
-    $('chapter-meta').textContent = meta.title;
+    $('chapter-meta').textContent = state.parallelMode && secMeta ? `${meta.short} + ${secMeta.short}` : meta.title;
 
     const list = $('verses-list');
     const frag = document.createDocumentFragment();
     const verses = book.chapters[state.chapterIdx] || [];
+    const secBook = state.parallelMode && secondaryBible ? getBook(book.nr, secondaryBible) : null;
+    const secVerses = secBook?.chapters?.[state.chapterIdx] || null;
 
     verses.forEach((rawText, vIdx) => {
       const key = verseKey(book.nr, state.chapterIdx, vIdx);
@@ -245,7 +776,6 @@
 
       const txt = document.createElement('span');
       txt.textContent = formatVerseText(rawText);
-
       row.append(num, txt);
 
       if (isBm || noteObj) {
@@ -253,6 +783,13 @@
         badge.className = 'verse-badges';
         badge.textContent = `${isBm ? '🔖' : ''}${noteObj ? '📝' : ''}`;
         row.appendChild(badge);
+      }
+
+      if (secVerses && secVerses[vIdx]) {
+        const sub = document.createElement('div');
+        sub.className = 'parallel-verse-sub';
+        sub.textContent = `${secMeta?.short || ''}: ${formatVerseText(secVerses[vIdx])}`;
+        row.appendChild(sub);
       }
 
       if (noteObj && noteObj.note) {
@@ -267,6 +804,7 @@
     });
 
     list.replaceChildren(frag);
+    renderParallelBar();
 
     const bookIdx = currentBible.books.findIndex((b) => b.nr === book.nr);
     $('btn-prev-chapter').disabled = bookIdx === 0 && state.chapterIdx === 0;
@@ -288,6 +826,7 @@
     stopTts();
     state.bookNr = bookNr;
     state.chapterIdx = chIdx;
+    recordTodayStreak();
     saveState();
     switchTab('reader');
     renderChapter(verseIdx);
@@ -309,11 +848,12 @@
       state.bookNr = books[bIdx - 1].nr;
       state.chapterIdx = books[bIdx - 1].chapters.length - 1;
     }
+    recordTodayStreak();
     saveState();
     renderChapter();
   }
 
-  // Translation Picker (preserves exact chapter & scroll position!)
+  // Translation Picker (no compare button inside picker, matches Android!)
   function openTranslationDialog() {
     const container = $('translation-list');
     container.replaceChildren();
@@ -338,6 +878,10 @@
           showToast(`Загружаю ${t.short}...`);
           currentBible = await loadBible(t.id);
           state.translationId = t.id;
+          if (state.secondaryTranslationId === t.id) {
+            state.secondaryTranslationId = TRANSLATIONS.find((x) => x.id !== t.id).id;
+            if (state.parallelMode) secondaryBible = await loadBible(state.secondaryTranslationId);
+          }
           saveState();
           renderChapter(null, prevScroll);
           renderBooksGrid();
@@ -352,7 +896,7 @@
     $('dlg-translation').showModal();
   }
 
-  // Verse Action Dialog
+  // Verse Action Dialog + Cross-Refs + 4-Translation Comparison + Quote Card PNG
   function openVerseDialog(book, chIdx, vIdx, rawText) {
     const key = verseKey(book.nr, chIdx, vIdx);
     const ref = `${book.name} ${chIdx + 1}:${vIdx + 1}`;
@@ -362,63 +906,172 @@
     $('dlg-verse-title').textContent = ref;
     $('dlg-verse-preview').textContent = cleanText;
     $('dlg-verse-note').value = state.notes[key]?.note || '';
+    $('dlg-verse-extra').hidden = true;
+    $('dlg-verse-extra').replaceChildren();
     $('btn-verse-bookmark').classList.toggle('is-selected', Boolean(state.bookmarks[key]));
     $('btn-verse-bookmark').textContent = state.bookmarks[key] ? 'Убрать закладку' : 'В закладки';
     $('dlg-verse').showModal();
   }
 
-  // Web Speech API TTS for iOS Safari
+  async function showVerseComparison() {
+    if (!activeVerseCtx) return;
+    const box = $('dlg-verse-extra');
+    box.hidden = false;
+    box.textContent = 'Загружаю переводы...';
+    const frag = document.createDocumentFragment();
+    for (const t of TRANSLATIONS) {
+      try {
+        const b = await loadBible(t.id);
+        const bk = getBook(activeVerseCtx.book.nr, b);
+        const txt = bk?.chapters?.[activeVerseCtx.chIdx]?.[activeVerseCtx.vIdx];
+        if (!txt) continue;
+        const item = document.createElement('div');
+        item.className = 'extra-item';
+        const st = document.createElement('strong');
+        st.textContent = `${t.short} — ${t.title}`;
+        const body = document.createElement('span');
+        body.textContent = formatVerseText(txt);
+        item.append(st, body);
+        frag.appendChild(item);
+      } catch { /* skip offline uncached */ }
+    }
+    if (!frag.childNodes.length) box.textContent = 'Скачайте остальные переводы в «Настройки → Данные».';
+    else box.replaceChildren(frag);
+  }
+
+  async function showVerseCrossRefs() {
+    if (!activeVerseCtx) return;
+    const box = $('dlg-verse-extra');
+    box.hidden = false;
+    box.textContent = 'Загружаю параллельные места...';
+    try {
+      const map = await loadCrossRefs();
+      const refs = map[`${activeVerseCtx.book.nr}:${activeVerseCtx.chIdx + 1}:${activeVerseCtx.vIdx + 1}`] || [];
+      if (!refs.length) {
+        box.textContent = 'Для этого стиха параллельных мест не найдено.';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const code of refs.slice(0, 12)) {
+        const [bn, ch, vs] = code.split(':').map(Number);
+        const bk = getBook(bn);
+        const txt = bk?.chapters?.[ch - 1]?.[vs - 1];
+        if (!bk || !txt) continue;
+        const item = document.createElement('div');
+        item.className = 'extra-item';
+        const st = document.createElement('strong');
+        st.textContent = `${bk.name} ${ch}:${vs}`;
+        const body = document.createElement('span');
+        body.textContent = formatVerseText(txt);
+        item.append(st, body);
+        item.addEventListener('click', () => {
+          $('dlg-verse').close();
+          openLocation(bn, ch - 1, vs - 1);
+        });
+        frag.appendChild(item);
+      }
+      box.replaceChildren(frag);
+    } catch {
+      box.textContent = 'База ссылок не загружена офлайн (скачайте в Настройках).';
+    }
+  }
+
+  // Canvas Quote Card PNG generator & iOS Share
+  async function shareQuoteCard(text, ref) {
+    const cs = getComputedStyle(document.documentElement);
+    const bgTop = cs.getPropertyValue('--bg-top').trim() || '#0e1116';
+    const bgBot = cs.getPropertyValue('--bg-bottom').trim() || '#000000';
+    const fg = cs.getPropertyValue('--text-primary').trim() || '#f5f7fa';
+    const acc = cs.getPropertyValue('--accent').trim() || '#4ba3ff';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, bgTop);
+    grad.addColorStop(1, bgBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    ctx.strokeStyle = acc;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(56, 56, 968, 968);
+
+    ctx.fillStyle = fg;
+    ctx.font = '46px Georgia, serif';
+    const words = `«${text}»`.split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 860) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+
+    const lineH = 66;
+    const startY = Math.max(220, (1080 - lines.length * lineH) / 2);
+    lines.slice(0, 11).forEach((ln, i) => ctx.fillText(ln, 110, startY + i * lineH));
+
+    ctx.fillStyle = acc;
+    ctx.font = 'bold 34px -apple-system, sans-serif';
+    ctx.fillText(ref, 110, Math.min(930, startY + Math.min(lines.length, 11) * lineH + 56));
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], 'verse-card.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: ref }); return; } catch { /* cancelled */ }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `verse-${ref.replace(/[^a-zA-Zа-яА-Я0-9]+/g, '_')}.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Открытка сохранена');
+    }, 'image/png');
+  }
+
+  // TTS
   function stopTts() {
     ttsActive = false;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     $('btn-tts-toggle').classList.remove('is-active');
-    for (const el of document.querySelectorAll('.verse-item.is-speaking')) {
-      el.classList.remove('is-speaking');
-    }
+    for (const el of document.querySelectorAll('.verse-item.is-speaking')) el.classList.remove('is-speaking');
   }
 
   function speakNextVerse() {
     if (!ttsActive || !currentBible) return;
     const book = getBook(state.bookNr);
     const verses = book?.chapters?.[state.chapterIdx] || [];
-    if (ttsVerseIdx >= verses.length) {
-      stopTts();
-      return;
-    }
+    if (ttsVerseIdx >= verses.length) { stopTts(); return; }
     for (const el of document.querySelectorAll('.verse-item.is-speaking')) el.classList.remove('is-speaking');
     const row = $('verses-list').querySelector(`[data-vidx="${ttsVerseIdx}"]`);
-    if (row) {
-      row.classList.add('is-speaking');
-      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (row) { row.classList.add('is-speaking'); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     const utter = new SpeechSynthesisUtterance(formatVerseText(verses[ttsVerseIdx]));
     utter.lang = 'ru-RU';
-    utter.rate = 0.96;
-    utter.onend = () => {
-      if (!ttsActive) return;
-      ttsVerseIdx += 1;
-      speakNextVerse();
-    };
+    utter.rate = state.ttsRate;
+    utter.onend = () => { if (ttsActive) { ttsVerseIdx += 1; speakNextVerse(); } };
     utter.onerror = () => stopTts();
     window.speechSynthesis.speak(utter);
   }
 
   function toggleTts() {
-    if (!('speechSynthesis' in window)) {
-      showToast('Озвучка недоступна в этом браузере');
-      return;
-    }
-    if (ttsActive) {
-      stopTts();
-      return;
-    }
+    if (!('speechSynthesis' in window)) { showToast('Озвучка недоступна'); return; }
+    if (ttsActive) { stopTts(); return; }
     ttsActive = true;
     ttsVerseIdx = 0;
     $('btn-tts-toggle').classList.add('is-active');
     speakNextVerse();
   }
 
-  // Books Navigator
+  // Books Grid
   function renderBooksGrid() {
     if (!currentBible) return;
     const box = $('books-grid-container');
@@ -431,7 +1084,6 @@
       backBtn.hidden = true;
       titleEl.textContent = 'Выбор книги';
       metaEl.textContent = `${currentBible.books.length} книг`;
-
       const sections = [
         { label: 'Ветхий Завет', cls: '', list: currentBible.books.filter((b) => b.nr <= 39) },
         { label: 'Новый Завет', cls: 'nt', list: currentBible.books.filter((b) => b.nr >= 40) }
@@ -439,7 +1091,10 @@
       for (const sec of sections) {
         const head = document.createElement('div');
         head.className = `testament-head ${sec.cls}`;
-        head.innerHTML = `<span>${sec.label}</span><span class="testament-line"></span><span>${sec.list.length} кн.</span>`;
+        const s1 = document.createElement('span'); s1.textContent = sec.label;
+        const s2 = document.createElement('span'); s2.className = 'testament-line';
+        const s3 = document.createElement('span'); s3.textContent = `${sec.list.length} кн.`;
+        head.append(s1, s2, s3);
         box.appendChild(head);
 
         const grid = document.createElement('div');
@@ -450,11 +1105,7 @@
           btn.className = 'tile-btn' + (b.nr === state.bookNr ? ' is-current' : '');
           btn.textContent = BOOK_ABBREVS[b.nr] || b.name.slice(0, 4);
           btn.title = b.name;
-          btn.addEventListener('click', () => {
-            pickedBookNr = b.nr;
-            booksStep = 'chapters';
-            renderBooksGrid();
-          });
+          btn.addEventListener('click', () => { pickedBookNr = b.nr; booksStep = 'chapters'; renderBooksGrid(); });
           grid.appendChild(btn);
         }
         box.appendChild(grid);
@@ -464,23 +1115,16 @@
       backBtn.hidden = false;
       titleEl.textContent = book.name;
       metaEl.textContent = `${book.chapters.length} гл.`;
-
       const grid = document.createElement('div');
       grid.className = 'grid-5';
       book.chapters.forEach((ch, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tile-btn' + (book.nr === state.bookNr && idx === state.chapterIdx ? ' is-current' : '');
-        const num = document.createElement('span');
-        num.textContent = String(idx + 1);
-        const sub = document.createElement('small');
-        sub.textContent = `${ch.length} ст.`;
+        const num = document.createElement('span'); num.textContent = String(idx + 1);
+        const sub = document.createElement('small'); sub.textContent = `${ch.length} ст.`;
         btn.append(num, sub);
-        btn.addEventListener('click', () => {
-          pickedChapterIdx = idx;
-          booksStep = 'verses';
-          renderBooksGrid();
-        });
+        btn.addEventListener('click', () => { pickedChapterIdx = idx; booksStep = 'verses'; renderBooksGrid(); });
         grid.appendChild(btn);
       });
       box.appendChild(grid);
@@ -490,7 +1134,6 @@
       backBtn.hidden = false;
       titleEl.textContent = `${book.name} ${pickedChapterIdx + 1}`;
       metaEl.textContent = `${verses.length} стихов`;
-
       const openChBtn = document.createElement('button');
       openChBtn.type = 'button';
       openChBtn.className = 'primary-btn';
@@ -513,7 +1156,157 @@
     }
   }
 
-  // Explorer (1024 Songs + Chord Transposer)
+  // Reading Plans (All 8 plans from ReadingPlansCatalog.kt) + Compact Full-Month Calendar
+  function buildPlans() {
+    if (!currentBible) return [];
+    const byNr = new Map(currentBible.books.map((b) => [b.nr, b]));
+    const seq = (id, title, desc, nrs, perDay) => {
+      const days = [];
+      let dNum = 1;
+      for (const nr of nrs) {
+        const b = byNr.get(nr);
+        if (!b) continue;
+        for (let c = 0; c < b.chapters.length; c += perDay) {
+          const cnt = Math.min(perDay, b.chapters.length - c);
+          const lbl = cnt === 1 ? `${b.name} ${c + 1}` : `${b.name} ${c + 1}–${c + cnt}`;
+          days.push({ day: dNum++, title: lbl, bookNr: nr, startCh: c });
+        }
+      }
+      return { id, title, desc, days };
+    };
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const holidays = [
+      [23,8,1],[23,10,1],[42,0,1],[42,1,1],[40,0,2],[43,0,1],[23,52,1],
+      [19,20,1],[40,25,2],[40,27,1],[42,22,2],[43,18,2],[43,20,1],[46,14,1]
+    ].map(([nr, ch, cnt], idx) => {
+      const b = byNr.get(nr);
+      return b ? { day: idx + 1, title: cnt === 1 ? `${b.name} ${ch + 1}` : `${b.name} ${ch + 1}–${ch + cnt}`, bookNr: nr, startCh: ch } : null;
+    }).filter(Boolean);
+
+    return [
+      seq('gospels_30', 'Евангелия за 30 дней', 'Матфей, Марк, Лука и Иоанн (~3 главы в день)', range(40, 43), 3),
+      seq('proverbs_31', 'Притчи на каждый день', 'Мудрость на весь месяц — 31 глава (по 1 главе)', [20], 1),
+      seq('psalms_proverbs', 'Псалтырь и Притчи', 'Книги мудрости и молитвы (3 главы в день)', [19, 20], 3),
+      seq('paul_30', 'Послания апостола Павла', 'От Римлянам до Филимона (3 главы в день)', range(45, 57), 3),
+      seq('kings_prophets', 'Цари и Пророки', '3–4 Царств, Исаия и Даниил (4 главы в день)', [11, 12, 23, 27], 4),
+      { id: 'holidays_14', title: 'Рождество и Пасха', desc: '14 ключевых глав о пришествии, кресте и воскресении Христа', days: holidays },
+      seq('nt_90', 'Новый Завет за 90 дней', 'От Матфея до Откровения (3 главы в день)', range(40, 66), 3),
+      seq('whole_year', 'Вся Библия за год', '66 книг от Бытия до Откровения (4 главы в день)', range(1, 66), 4)
+    ];
+  }
+
+  function computeStreakCount() {
+    const set = new Set(state.streakDays);
+    let streak = 0;
+    const d = new Date();
+    for (let i = 0; i < 400; i++) {
+      const key = d.toISOString().slice(0, 10);
+      if (set.has(key)) { streak++; }
+      else if (i > 0) break;
+      d.setDate(d.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function renderStreakCalendar() {
+    $('streak-count').textContent = `Серия: ${computeStreakCount()} дн.`;
+    $('cal-month-label').textContent = `${MONTHS_RU[calMonth]} ${calYear}`;
+    const grid = $('cal-grid');
+    grid.replaceChildren();
+    const first = new Date(calYear, calMonth, 1);
+    const startPad = (first.getDay() + 6) % 7; // Monday = 0
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const doneSet = new Set(state.streakDays);
+
+    for (let i = 0; i < startPad; i++) {
+      grid.appendChild(document.createElement('div'));
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cell = document.createElement('div');
+      const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      cell.className = 'cal-day' + (doneSet.has(iso) ? ' is-done' : '') + (iso === todayStr ? ' is-today' : '');
+      cell.textContent = String(day);
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderPlans() {
+    renderStreakCalendar();
+    const box = $('plans-container');
+    box.replaceChildren();
+    const plans = buildPlans();
+    for (const plan of plans) {
+      const doneArr = state.completedPlanDays[plan.id] || [];
+      const doneSet = new Set(doneArr);
+      const pct = plan.days.length ? Math.round((doneSet.size / plan.days.length) * 100) : 0;
+
+      const card = document.createElement('div');
+      card.className = 'glass-card plan-card';
+      const head = document.createElement('div');
+      head.className = 'plan-head';
+      const title = document.createElement('div');
+      title.className = 'plan-title';
+      title.textContent = plan.title;
+      const stat = document.createElement('span');
+      stat.className = 'hub-badge';
+      stat.textContent = `${doneSet.size}/${plan.days.length}`;
+      head.append(title, stat);
+
+      const desc = document.createElement('div');
+      desc.className = 'plan-desc';
+      desc.textContent = plan.desc;
+
+      const bar = document.createElement('div');
+      bar.className = 'plan-bar';
+      const fill = document.createElement('div');
+      fill.className = 'plan-bar-fill';
+      fill.style.width = `${pct}%`;
+      bar.appendChild(fill);
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'chip-btn';
+      const isExp = expandedPlanId === plan.id;
+      toggleBtn.textContent = isExp ? 'Свернуть дни' : 'Открыть дни плана';
+      toggleBtn.addEventListener('click', () => {
+        expandedPlanId = isExp ? null : plan.id;
+        renderPlans();
+      });
+
+      card.append(head, desc, bar, toggleBtn);
+
+      if (isExp) {
+        const list = document.createElement('div');
+        list.className = 'plan-days-list';
+        for (const d of plan.days) {
+          const row = document.createElement('div');
+          row.className = 'plan-day-row' + (doneSet.has(d.day) ? ' is-done' : '');
+          const lbl = document.createElement('span');
+          lbl.textContent = `День ${d.day}: ${d.title}`;
+          lbl.style.cursor = 'pointer';
+          lbl.addEventListener('click', () => openLocation(d.bookNr, d.startCh, null));
+          const chk = document.createElement('button');
+          chk.type = 'button';
+          chk.className = 'chip-btn' + (doneSet.has(d.day) ? ' is-selected' : '');
+          chk.textContent = doneSet.has(d.day) ? '✓' : 'Отметить';
+          chk.addEventListener('click', () => {
+            if (doneSet.has(d.day)) doneSet.delete(d.day);
+            else { doneSet.add(d.day); recordTodayStreak(); }
+            state.completedPlanDays[plan.id] = [...doneSet];
+            saveState();
+            renderPlans();
+          });
+          row.append(lbl, chk);
+          list.appendChild(row);
+        }
+        card.appendChild(list);
+      }
+      box.appendChild(card);
+    }
+  }
+
+  // Explorer (1024 Songs + My Songs + Chord Transposer)
   const CHROMATIC_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H'];
   const NOTE_INDEX = {
     C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6,
@@ -525,23 +1318,17 @@
     return chord.replace(/[A-H](#|b)?/g, (note) => {
       const idx = NOTE_INDEX[note];
       if (idx === undefined) return note;
-      const next = (idx + semis + 120) % 12;
-      return CHROMATIC_SHARP[next];
+      return CHROMATIC_SHARP[(idx + semis + 120) % 12];
     });
   }
 
-  function stripChords(s) {
-    return s.replace(/\[[^\]]+\]/g, '');
-  }
+  function stripChords(s) { return s.replace(/\[[^\]]+\]/g, ''); }
 
   function songPreview(song) {
     if (song.subtitle) return song.subtitle;
-    const lines = (song.lyrics || '').split('\n');
-    for (const ln of lines) {
+    for (const ln of (song.lyrics || '').split('\n')) {
       const clean = stripChords(ln).trim();
-      if (clean && !/^\d+\.?$/.test(clean) && !(clean.endsWith(':') && clean.length <= 24)) {
-        return clean;
-      }
+      if (clean && !/^\d+\.?$/.test(clean) && !(clean.endsWith(':') && clean.length <= 24)) return clean;
     }
     return '';
   }
@@ -553,18 +1340,21 @@
     const favSet = new Set(state.favSongs);
     $('btn-songs-all').textContent = `Все (${songs.length})`;
     $('btn-songs-fav').textContent = `Избранное (${favSet.size})`;
+    $('btn-songs-my').textContent = `Мои (${state.customSongs.length})`;
+    $('btn-add-my-song').hidden = songFilterMode !== 'my';
 
-    let pool = songFilterMode === 'fav' ? songs.filter((s) => favSet.has(s.number)) : songs;
+    let pool = songFilterMode === 'my'
+      ? state.customSongs.map((s, idx) => ({ number: idx + 1, title: s.title, lyrics: s.lyrics, isCustom: true, id: s.id }))
+      : songFilterMode === 'fav'
+        ? songs.filter((s) => favSet.has(s.number))
+        : songs;
+
     if (q) {
       const numQ = q.replace(/^[№#]\s*/, '');
       pool = pool.filter((s) => {
-        if (/^\d+$/.test(numQ) && String(s.number).startsWith(numQ)) return true;
-        const t = (s.title || '').toLowerCase().replace(/ё/g, 'е');
-        if (t.includes(q)) return true;
-        if (q.length >= 3) {
-          const lyr = stripChords(s.lyrics || '').toLowerCase().replace(/ё/g, 'е');
-          return lyr.includes(q);
-        }
+        if (!s.isCustom && /^\d+$/.test(numQ) && String(s.number).startsWith(numQ)) return true;
+        if ((s.title || '').toLowerCase().replace(/ё/g, 'е').includes(q)) return true;
+        if (q.length >= 3) return stripChords(s.lyrics || '').toLowerCase().replace(/ё/g, 'е').includes(q);
         return false;
       });
     }
@@ -576,7 +1366,11 @@
     if (!pool.length) {
       const empty = document.createElement('p');
       empty.className = 'muted-hint';
-      empty.textContent = songFilterMode === 'fav' ? 'В избранном пока нет песен. Нажмите ♡ на любой песне.' : 'По этому запросу песен не найдено.';
+      empty.textContent = songFilterMode === 'my'
+        ? 'Нажмите «+ Добавить», чтобы создать свою песню или загрузить .txt.'
+        : songFilterMode === 'fav'
+          ? 'Нажмите на сердечко рядом с песней или внутри неё — она появится здесь.'
+          : 'По этому запросу песен не найдено.';
       container.replaceChildren(empty);
       return;
     }
@@ -588,7 +1382,7 @@
 
       const badge = document.createElement('div');
       badge.className = 'song-num-badge';
-      badge.textContent = String(s.number);
+      badge.textContent = s.isCustom ? '★' : String(s.number);
 
       const info = document.createElement('div');
       info.className = 'song-row-info';
@@ -600,18 +1394,32 @@
       prev.textContent = songPreview(s);
       info.append(title, prev);
 
-      const favBtn = document.createElement('button');
-      favBtn.type = 'button';
-      const isFav = favSet.has(s.number);
-      favBtn.className = 'fav-mini-btn' + (isFav ? ' is-fav' : '');
-      favBtn.textContent = isFav ? '♥' : '♡';
-      favBtn.setAttribute('aria-label', isFav ? 'Убрать из избранного' : 'В избранное');
-      favBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFavSong(s.number);
-      });
+      row.append(badge, info);
 
-      row.append(badge, info, favBtn);
+      if (s.isCustom) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'fav-mini-btn';
+        delBtn.textContent = '✕';
+        delBtn.setAttribute('aria-label', 'Удалить');
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.customSongs = state.customSongs.filter((c) => c.id !== s.id);
+          saveState();
+          renderSongsList();
+        });
+        row.appendChild(delBtn);
+      } else {
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        const isFav = favSet.has(s.number);
+        favBtn.className = 'fav-mini-btn' + (isFav ? ' is-fav' : '');
+        favBtn.textContent = isFav ? '♥' : '♡';
+        favBtn.setAttribute('aria-label', isFav ? 'Убрать из избранного' : 'В избранное');
+        favBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFavSong(s.number); });
+        row.appendChild(favBtn);
+      }
+
       row.addEventListener('click', () => openSongModal(s));
       frag.appendChild(row);
     }
@@ -625,11 +1433,13 @@
     state.favSongs = [...set].sort((a, b) => a - b);
     saveState();
     renderSongsList();
-    if (activeSong && activeSong.number === num) updateSongModalFav();
+    if (activeSong && !activeSong.isCustom && activeSong.number === num) updateSongModalFav();
   }
 
   function updateSongModalFav() {
     if (!activeSong) return;
+    $('btn-song-fav').hidden = Boolean(activeSong.isCustom);
+    if (activeSong.isCustom) return;
     const isFav = state.favSongs.includes(activeSong.number);
     $('btn-song-fav').textContent = isFav ? '♥' : '♡';
     $('btn-song-fav').classList.toggle('is-active', isFav);
@@ -644,79 +1454,45 @@
 
     for (const rawLine of lines) {
       const trimmed = rawLine.trim();
-      if (!trimmed) {
-        const blank = document.createElement('div');
-        blank.className = 'song-blank';
-        frag.appendChild(blank);
-        continue;
-      }
+      if (!trimmed) { const b = document.createElement('div'); b.className = 'song-blank'; frag.appendChild(b); continue; }
       const plain = stripChords(trimmed);
       if ((plain.endsWith(':') || secRe.test(plain)) && !trimmed.includes('[') && plain.length <= 28) {
-        const sec = document.createElement('div');
-        sec.className = 'song-sec';
-        sec.textContent = plain;
-        frag.appendChild(sec);
-        continue;
+        const sec = document.createElement('div'); sec.className = 'song-sec'; sec.textContent = plain; frag.appendChild(sec); continue;
       }
       if (!trimmed.includes('[')) {
-        const p = document.createElement('div');
-        p.className = 'song-plain';
-        p.textContent = plain;
-        frag.appendChild(p);
-        continue;
+        const p = document.createElement('div'); p.className = 'song-plain'; p.textContent = plain; frag.appendChild(p); continue;
       }
 
       const lineDiv = document.createElement('div');
       lineDiv.className = 'song-chord-line';
-      const tokens = trimmed.split(/\s+/);
-      for (const tok of tokens) {
+      for (const tok of trimmed.split(/\s+/)) {
         const wordSpan = document.createElement('span');
         wordSpan.className = 'chord-word';
         const re = /\[([^\]]+)\]/g;
-        let last = 0;
-        let m;
+        let last = 0, m;
         const matches = [];
         while ((m = re.exec(tok)) !== null) matches.push(m);
-
         if (!matches.length) {
-          const ch = document.createElement('span');
-          ch.className = 'chord-chunk';
-          const cTag = document.createElement('span');
-          cTag.className = 'chord-tag';
-          cTag.textContent = '\u00A0';
-          const cTxt = document.createElement('span');
-          cTxt.className = 'chord-txt';
-          cTxt.textContent = tok;
-          ch.append(cTag, cTxt);
-          wordSpan.appendChild(ch);
+          const ch = document.createElement('span'); ch.className = 'chord-chunk';
+          const cTag = document.createElement('span'); cTag.className = 'chord-tag'; cTag.textContent = '\u00A0';
+          const cTxt = document.createElement('span'); cTxt.className = 'chord-txt'; cTxt.textContent = tok;
+          ch.append(cTag, cTxt); wordSpan.appendChild(ch);
         } else {
           for (let i = 0; i < matches.length; i++) {
             const cur = matches[i];
             const before = tok.slice(last, cur.index);
             if (before) {
-              const ch = document.createElement('span');
-              ch.className = 'chord-chunk';
-              const cTag = document.createElement('span');
-              cTag.className = 'chord-tag';
-              cTag.textContent = '\u00A0';
-              const cTxt = document.createElement('span');
-              cTxt.className = 'chord-txt';
-              cTxt.textContent = before;
-              ch.append(cTag, cTxt);
-              wordSpan.appendChild(ch);
+              const ch = document.createElement('span'); ch.className = 'chord-chunk';
+              const cTag = document.createElement('span'); cTag.className = 'chord-tag'; cTag.textContent = '\u00A0';
+              const cTxt = document.createElement('span'); cTxt.className = 'chord-txt'; cTxt.textContent = before;
+              ch.append(cTag, cTxt); wordSpan.appendChild(ch);
             }
             const nextStart = i + 1 < matches.length ? matches[i + 1].index : tok.length;
             const after = tok.slice(cur.index + cur[0].length, nextStart);
-            const ch = document.createElement('span');
-            ch.className = 'chord-chunk';
-            const cTag = document.createElement('span');
-            cTag.className = 'chord-tag';
-            cTag.textContent = transposeChord(cur[1].trim(), activeSongTranspose);
-            const cTxt = document.createElement('span');
-            cTxt.className = 'chord-txt';
-            cTxt.textContent = after || '\u00A0';
-            ch.append(cTag, cTxt);
-            wordSpan.appendChild(ch);
+            const ch = document.createElement('span'); ch.className = 'chord-chunk';
+            const cTag = document.createElement('span'); cTag.className = 'chord-tag'; cTag.textContent = transposeChord(cur[1].trim(), activeSongTranspose);
+            const cTxt = document.createElement('span'); cTxt.className = 'chord-txt'; cTxt.textContent = after || '\u00A0';
+            ch.append(cTag, cTxt); wordSpan.appendChild(ch);
             last = nextStart;
           }
         }
@@ -733,7 +1509,7 @@
     activeSongTranspose = 0;
     stopAutoScroll();
     $('dlg-song-title').textContent = song.title;
-    $('dlg-song-num').textContent = `№ ${song.number}`;
+    $('dlg-song-num').textContent = song.isCustom ? 'Моя песня' : `№ ${song.number}`;
     updateSongModalFav();
     renderSongLyrics();
     $('song-body-scroll').scrollTop = 0;
@@ -748,10 +1524,7 @@
   }
 
   function toggleAutoScroll() {
-    if (autoScrollRaf) {
-      stopAutoScroll();
-      return;
-    }
+    if (autoScrollRaf) { stopAutoScroll(); return; }
     $('btn-song-autoscroll').classList.add('is-selected');
     $('btn-song-autoscroll').textContent = '⏸ Пауза';
     const scroller = $('song-body-scroll');
@@ -759,44 +1532,66 @@
     const step = (ts) => {
       const dt = (ts - autoScrollLastTs) / 1000;
       autoScrollLastTs = ts;
-      scroller.scrollTop += dt * 28;
-      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
-        stopAutoScroll();
-        return;
-      }
+      scroller.scrollTop += dt * 28 * state.songScrollSpeed;
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) { stopAutoScroll(); return; }
       autoScrollRaf = requestAnimationFrame(step);
     };
     autoScrollRaf = requestAnimationFrame(step);
   }
 
-  // Bible Offline Full-Text Search
+  // Bible Offline Search + Quick Reference Jump (e.g. "Ин 3:16")
   let searchTimer = 0;
+  function tryQuickRef(qRaw) {
+    if (!currentBible) return null;
+    const m = qRaw.match(/^([1-4]?\s*[а-яА-ЯёЁ]+)\.?\s+(\d+)(?:[:.\s]+(\d+))?$/);
+    if (!m) return null;
+    const nameQ = m[1].toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, '');
+    const ch = parseInt(m[2], 10) - 1;
+    const vs = m[3] ? parseInt(m[3], 10) - 1 : 0;
+    const book = currentBible.books.find((b) => {
+      const bn = b.name.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, '');
+      const ab = (BOOK_ABBREVS[b.nr] || '').toLowerCase();
+      return bn.startsWith(nameQ) || ab === nameQ;
+    });
+    if (!book || ch < 0 || ch >= book.chapters.length) return null;
+    const vSafe = Math.min(Math.max(0, vs), book.chapters[ch].length - 1);
+    return { book, c: ch, v: vSafe, text: formatVerseText(book.chapters[ch][vSafe]) };
+  }
+
   function runBibleSearch() {
     const qRaw = $('bible-search-input').value.trim();
     $('btn-clear-bible-search').hidden = !qRaw;
     const container = $('bible-search-results');
     const metaEl = $('bible-search-meta');
-    if (qRaw.length < 3 || !currentBible) {
-      metaEl.textContent = 'Ищет мгновенно и офлайн по всем 66 книгам выбранного перевода.';
+    if (qRaw.length < 2 || !currentBible) {
+      metaEl.textContent = 'Ищет мгновенно и офлайн по всем 66 книгам.';
       container.replaceChildren();
       return;
     }
-    const q = qRaw.toLowerCase().replace(/ё/g, 'е');
+
+    const quick = tryQuickRef(qRaw);
     const hits = [];
-    for (const book of currentBible.books) {
-      for (let c = 0; c < book.chapters.length; c++) {
-        const ch = book.chapters[c];
-        for (let v = 0; v < ch.length; v++) {
-          const norm = ch[v].toLowerCase().replace(/ё/g, 'е');
-          if (norm.includes(q)) {
-            hits.push({ book, c, v, text: formatVerseText(ch[v]) });
-            if (hits.length >= 150) break;
+    if (quick) hits.push({ ...quick, isQuick: true });
+
+    if (qRaw.length >= 3) {
+      const q = qRaw.toLowerCase().replace(/ё/g, 'е');
+      for (const book of currentBible.books) {
+        if (searchScope === 'ot' && book.nr > 39) continue;
+        if (searchScope === 'nt' && book.nr < 40) continue;
+        for (let c = 0; c < book.chapters.length; c++) {
+          const ch = book.chapters[c];
+          for (let v = 0; v < ch.length; v++) {
+            if (ch[v].toLowerCase().replace(/ё/g, 'е').includes(q)) {
+              hits.push({ book, c, v, text: formatVerseText(ch[v]) });
+              if (hits.length >= 150) break;
+            }
           }
+          if (hits.length >= 150) break;
         }
         if (hits.length >= 150) break;
       }
-      if (hits.length >= 150) break;
     }
+
     metaEl.textContent = hits.length >= 150 ? 'Показаны первые 150 совпадений' : `Найдено стихов: ${hits.length}`;
     const frag = document.createDocumentFragment();
     for (const h of hits) {
@@ -804,7 +1599,7 @@
       card.className = 'result-card';
       const ref = document.createElement('div');
       ref.className = 'result-ref';
-      ref.textContent = `${h.book.name} ${h.c + 1}:${h.v + 1}`;
+      ref.textContent = (h.isQuick ? 'Быстрый переход • ' : '') + `${h.book.name} ${h.c + 1}:${h.v + 1}`;
       const txt = document.createElement('div');
       txt.className = 'result-txt';
       txt.textContent = h.text;
@@ -819,9 +1614,9 @@
   function pickVerse(seed) {
     if (!currentBible) return null;
     const pool = [
-      [19, 22, 0], [43, 2, 15], [52, 7, 27], [57, 3, 12], [20, 2, 4], [23, 40, 9],
-      [19, 118, 104], [40, 10, 27], [19, 90, 0], [52, 11, 11], [43, 13, 26], [19, 26, 0],
-      [24, 28, 10], [57, 3, 5], [19, 45, 0], [43, 15, 32], [53, 12, 3], [6, 0, 8]
+      [19,22,0],[43,2,15],[52,7,27],[57,3,12],[20,2,4],[23,40,9],
+      [19,118,104],[40,10,27],[19,90,0],[52,11,11],[43,13,26],[19,26,0],
+      [24,28,10],[57,3,5],[19,45,0],[43,15,32],[53,12,3],[6,0,8]
     ];
     const [bNr, cIdx, vIdx] = pool[Math.abs(seed) % pool.length];
     const book = getBook(bNr);
@@ -846,9 +1641,9 @@
   // Saved Bookmarks & Notes
   function renderSavedList() {
     const bmList = Object.values(state.bookmarks);
+    const hlCount = Object.keys(state.highlights).length;
     const noteList = Object.values(state.notes);
-    $('saved-stats').textContent = `Закладок: ${bmList.length} • Заметок: ${noteList.length}`;
-
+    $('saved-stats').textContent = `Закладок: ${bmList.length} • Выделений: ${hlCount} • Заметок: ${noteList.length}`;
     const container = $('saved-list');
     const frag = document.createDocumentFragment();
     const combined = [
@@ -878,44 +1673,48 @@
     container.replaceChildren(frag);
   }
 
-  // Tab Navigation
-  function switchTab(tabName) {
-    for (const p of document.querySelectorAll('.tab-panel')) {
-      p.classList.toggle('is-active', p.id === `tab-${tabName}`);
-    }
-    for (const b of document.querySelectorAll('.nav-item')) {
-      b.classList.toggle('is-active', b.dataset.tab === tabName);
-    }
-    if (tabName === 'books') {
-      booksStep = 'books';
-      renderBooksGrid();
-    }
-    if (tabName === 'menu') {
-      renderSavedList();
-    }
+  // Navigation
+  function openMenuSubview(target) {
+    for (const b of document.querySelectorAll('[data-menu-view]')) b.classList.toggle('is-selected', b.dataset.menuView === target);
+    for (const v of document.querySelectorAll('.menu-subview')) v.classList.toggle('is-active', v.id === `menu-view-${target}`);
+    if (target === 'saved') renderSavedList();
+    if (target === 'plans') renderPlans();
+    if (target === 'settings') renderSettingsHub();
+    renderBottomNav();
   }
 
-  // Offline full cache button
+  function switchTab(tabName) {
+    $('app-shell').classList.remove('is-immersive');
+    for (const p of document.querySelectorAll('.tab-panel')) p.classList.toggle('is-active', p.id === `tab-${tabName}`);
+    if (tabName === 'books') { booksStep = 'books'; renderBooksGrid(); }
+    if (tabName === 'menu') {
+      const activeSub = document.querySelector('.menu-subview.is-active')?.id?.replace('menu-view-', '') || 'search';
+      if (activeSub === 'saved') renderSavedList();
+      if (activeSub === 'plans') renderPlans();
+    }
+    renderBottomNav();
+  }
+
   async function cacheAllOffline() {
     const btn = $('btn-cache-all');
     const status = $('offline-status-text');
     btn.disabled = true;
-    btn.textContent = 'Скачиваю переводы...';
+    btn.textContent = 'Скачиваю базы...';
     try {
-      const files = [...TRANSLATIONS.map((t) => t.file), 'data/songs.json'];
+      const files = [...TRANSLATIONS.map((t) => t.file), 'data/cross_references.json', 'data/songs.json'];
       let done = 0;
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v1');
+          const cache = await caches.open('synodal-bible-pwa-v2');
           await cache.put(f, res.clone());
         }
         done++;
         btn.textContent = `Скачано ${done} из ${files.length}...`;
       }
-      status.textContent = 'Все 4 перевода Библии и 1024 песни сохранены в памяти iPhone — можно читать в авиарежиме.';
+      status.textContent = 'Все 4 перевода, 29 237 перекрёстных ссылок и 1024 песни сохранены в памяти iPhone — работает в авиарежиме.';
       btn.textContent = '✓ Всё сохранено офлайн';
-      showToast('Все переводы доступны офлайн');
+      showToast('Все базы доступны офлайн');
     } catch {
       btn.textContent = 'Повторить загрузку';
       showToast('Не удалось скачать — проверьте интернет');
@@ -924,117 +1723,135 @@
     }
   }
 
-  // iOS Safari install banner detection
-  function checkIosBanner() {
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (!isStandalone && !state.iosBannerDismissed) {
-      $('ios-banner').hidden = false;
-    }
+  function shareText(text) {
+    if (navigator.share) navigator.share({ text }).catch(() => {});
+    else if (navigator.clipboard) { navigator.clipboard.writeText(text); showToast('Скопировано'); }
   }
 
-  // Wire all events
   function bindEvents() {
-    for (const btn of document.querySelectorAll('.nav-item')) {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    }
     $('btn-open-books').addEventListener('click', () => switchTab('books'));
     $('btn-translation').addEventListener('click', openTranslationDialog);
     $('btn-tts-toggle').addEventListener('click', toggleTts);
     $('btn-prev-chapter').addEventListener('click', () => stepChapter(-1));
     $('btn-next-chapter').addEventListener('click', () => stepChapter(1));
 
+    $('btn-parallel-toggle').addEventListener('click', async () => {
+      state.parallelMode = !state.parallelMode;
+      if (state.parallelMode && !secondaryBible) {
+        try { secondaryBible = await loadBible(state.secondaryTranslationId); }
+        catch { state.parallelMode = false; showToast('Скачайте переводы в Настройках'); }
+      }
+      saveState();
+      renderChapter(null, $('reader-scroll').scrollTop);
+    });
+    $('btn-close-parallel').addEventListener('click', () => {
+      state.parallelMode = false;
+      saveState();
+      renderChapter(null, $('reader-scroll').scrollTop);
+    });
+
+    // Double-tap immersive & horizontal swipe chapter navigation
+    let lastTapTs = 0;
+    let touchStartX = 0, touchStartY = 0;
+    const readerScroll = $('reader-scroll');
+    readerScroll.addEventListener('dblclick', () => {
+      if (state.immersiveDoubleTap) $('app-shell').classList.toggle('is-immersive');
+    });
+    readerScroll.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    readerScroll.addEventListener('touchend', (e) => {
+      if (!state.swipeChapters || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+      if (Math.abs(dx) > 75 && dy < 45) stepChapter(dx < 0 ? 1 : -1);
+      const now = Date.now();
+      if (state.immersiveDoubleTap && Math.abs(dx) < 12 && dy < 12 && now - lastTapTs < 280) {
+        $('app-shell').classList.toggle('is-immersive');
+      }
+      lastTapTs = now;
+    }, { passive: true });
+
     $('btn-books-back').addEventListener('click', () => {
       booksStep = booksStep === 'verses' ? 'chapters' : 'books';
       renderBooksGrid();
     });
 
-    // Songs events
+    // Songs
     $('song-search-input').addEventListener('input', renderSongsList);
-    $('btn-clear-song-search').addEventListener('click', () => {
-      $('song-search-input').value = '';
-      renderSongsList();
-    });
-    $('btn-songs-all').addEventListener('click', () => {
-      songFilterMode = 'all';
-      $('btn-songs-all').classList.add('is-selected');
-      $('btn-songs-fav').classList.remove('is-selected');
-      renderSongsList();
-    });
-    $('btn-songs-fav').addEventListener('click', () => {
-      songFilterMode = 'fav';
-      $('btn-songs-fav').classList.add('is-selected');
-      $('btn-songs-all').classList.remove('is-selected');
-      renderSongsList();
-    });
+    $('btn-clear-song-search').addEventListener('click', () => { $('song-search-input').value = ''; renderSongsList(); });
+    for (const [id, mode] of [['btn-songs-all', 'all'], ['btn-songs-fav', 'fav'], ['btn-songs-my', 'my']]) {
+      $(id).addEventListener('click', () => {
+        songFilterMode = mode;
+        for (const bid of ['btn-songs-all', 'btn-songs-fav', 'btn-songs-my']) $(bid).classList.toggle('is-selected', bid === id);
+        renderSongsList();
+      });
+    }
     $('btn-random-song').addEventListener('click', () => {
-      const pool = songFilterMode === 'fav' ? songs.filter((s) => state.favSongs.includes(s.number)) : songs;
+      const pool = songFilterMode === 'my'
+        ? state.customSongs.map((s, idx) => ({ number: idx + 1, title: s.title, lyrics: s.lyrics, isCustom: true, id: s.id }))
+        : songFilterMode === 'fav' ? songs.filter((s) => state.favSongs.includes(s.number)) : songs;
       if (!pool.length) return;
       openSongModal(pool[Math.floor(Math.random() * pool.length)]);
     });
-    $('btn-chords-quick').addEventListener('click', () => {
-      state.showChords = !state.showChords;
+    $('btn-chords-quick').addEventListener('click', () => { state.showChords = !state.showChords; saveState(); updateChordButtons(); });
+    $('btn-add-my-song').addEventListener('click', () => {
+      $('inp-custom-song-title').value = '';
+      $('inp-custom-song-lyrics').value = '';
+      $('dlg-add-song').showModal();
+    });
+    $('inp-import-song-txt').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f || f.size > 512 * 1024) { showToast('Файл слишком большой (до 512 КБ)'); return; }
+      const txt = await f.text();
+      $('inp-custom-song-title').value = f.name.replace(/\.txt$/i, '').slice(0, 140);
+      $('inp-custom-song-lyrics').value = txt.slice(0, 16000);
+      e.target.value = '';
+    });
+    $('btn-save-custom-song').addEventListener('click', () => {
+      const title = $('inp-custom-song-title').value.trim();
+      const lyrics = $('inp-custom-song-lyrics').value.trim();
+      if (!title || !lyrics) { showToast('Введите название и текст'); return; }
+      state.customSongs.unshift({ id: String(Date.now()), title: title.slice(0, 140), lyrics: lyrics.slice(0, 16000) });
       saveState();
-      updateChordButtons();
+      $('dlg-add-song').close();
+      renderSongsList();
+      showToast('Песня добавлена');
     });
 
     // Song modal controls
-    $('btn-song-fav').addEventListener('click', () => {
-      if (activeSong) toggleFavSong(activeSong.number);
-    });
-    $('btn-song-chords').addEventListener('click', () => {
-      state.showChords = !state.showChords;
-      saveState();
-      updateChordButtons();
-    });
-    $('btn-tr-minus').addEventListener('click', () => {
-      activeSongTranspose = Math.max(-6, activeSongTranspose - 1);
-      renderSongLyrics();
-    });
-    $('btn-tr-plus').addEventListener('click', () => {
-      activeSongTranspose = Math.min(6, activeSongTranspose + 1);
-      renderSongLyrics();
-    });
+    $('btn-song-fav').addEventListener('click', () => { if (activeSong && !activeSong.isCustom) toggleFavSong(activeSong.number); });
+    $('btn-song-chords').addEventListener('click', () => { state.showChords = !state.showChords; saveState(); updateChordButtons(); });
+    $('btn-tr-minus').addEventListener('click', () => { activeSongTranspose = Math.max(-6, activeSongTranspose - 1); renderSongLyrics(); });
+    $('btn-tr-plus').addEventListener('click', () => { activeSongTranspose = Math.min(6, activeSongTranspose + 1); renderSongLyrics(); });
     $('btn-song-autoscroll').addEventListener('click', toggleAutoScroll);
-    $('btn-sfont-minus').addEventListener('click', () => {
-      state.songFontSize = Math.max(13, state.songFontSize - 1);
-      saveState();
-      applyAppearance();
-    });
-    $('btn-sfont-plus').addEventListener('click', () => {
-      state.songFontSize = Math.min(24, state.songFontSize + 1);
-      saveState();
-      applyAppearance();
-    });
+    $('btn-sfont-minus').addEventListener('click', () => { state.songFontSize = Math.max(13, state.songFontSize - 1); saveState(); applyAppearance(); });
+    $('btn-sfont-plus').addEventListener('click', () => { state.songFontSize = Math.min(24, state.songFontSize + 1); saveState(); applyAppearance(); });
 
-    // Menu subviews
+    // Menu subviews & Calendar
     for (const btn of document.querySelectorAll('[data-menu-view]')) {
+      btn.addEventListener('click', () => openMenuSubview(btn.dataset.menuView));
+    }
+    for (const btn of document.querySelectorAll('[data-search-scope]')) {
       btn.addEventListener('click', () => {
-        const target = btn.dataset.menuView;
-        for (const b of document.querySelectorAll('[data-menu-view]')) b.classList.toggle('is-selected', b === btn);
-        for (const v of document.querySelectorAll('.menu-subview')) v.classList.toggle('is-active', v.id === `menu-view-${target}`);
-        if (target === 'saved') renderSavedList();
+        searchScope = btn.dataset.searchScope;
+        for (const b of document.querySelectorAll('[data-search-scope]')) b.classList.toggle('is-selected', b === btn);
+        runBibleSearch();
       });
     }
+    $('bible-search-input').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runBibleSearch, 180); });
+    $('btn-clear-bible-search').addEventListener('click', () => { $('bible-search-input').value = ''; runBibleSearch(); });
 
-    $('bible-search-input').addEventListener('input', () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(runBibleSearch, 180);
-    });
-    $('btn-clear-bible-search').addEventListener('click', () => {
-      $('bible-search-input').value = '';
-      runBibleSearch();
-    });
+    $('btn-cal-prev').addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderStreakCalendar(); });
+    $('btn-cal-next').addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderStreakCalendar(); });
 
-    $('btn-daily-open').addEventListener('click', () => {
-      if (dailyVerseCtx) openLocation(dailyVerseCtx.book.nr, dailyVerseCtx.cIdx, dailyVerseCtx.vIdx);
-    });
-    $('btn-daily-random').addEventListener('click', () => {
-      updateDailyVerse(Math.floor(Math.random() * 10000));
-    });
-    $('btn-daily-share').addEventListener('click', () => {
-      if (!dailyVerseCtx) return;
-      shareText(`«${dailyVerseCtx.text}» — ${dailyVerseCtx.ref}`);
-    });
+    $('btn-daily-open').addEventListener('click', () => { if (dailyVerseCtx) openLocation(dailyVerseCtx.book.nr, dailyVerseCtx.cIdx, dailyVerseCtx.vIdx); });
+    $('btn-daily-card').addEventListener('click', () => { if (dailyVerseCtx) shareQuoteCard(dailyVerseCtx.text, dailyVerseCtx.ref); });
+    $('btn-daily-random').addEventListener('click', () => updateDailyVerse(Math.floor(Math.random() * 10000)));
+    $('btn-daily-share').addEventListener('click', () => { if (dailyVerseCtx) shareText(`«${dailyVerseCtx.text}» — ${dailyVerseCtx.ref}`); });
 
     // Verse modal actions
     for (const dot of document.querySelectorAll('#dlg-hl-dots .hl-dot')) {
@@ -1050,16 +1867,11 @@
     }
     $('btn-verse-bookmark').addEventListener('click', () => {
       if (!activeVerseCtx) return;
-      if (state.bookmarks[activeVerseCtx.key]) {
-        delete state.bookmarks[activeVerseCtx.key];
-        showToast('Закладка удалена');
-      } else {
+      if (state.bookmarks[activeVerseCtx.key]) { delete state.bookmarks[activeVerseCtx.key]; showToast('Закладка удалена'); }
+      else {
         state.bookmarks[activeVerseCtx.key] = {
-          bookNr: activeVerseCtx.book.nr,
-          chIdx: activeVerseCtx.chIdx,
-          vIdx: activeVerseCtx.vIdx,
-          ref: activeVerseCtx.ref,
-          text: activeVerseCtx.text
+          bookNr: activeVerseCtx.book.nr, chIdx: activeVerseCtx.chIdx, vIdx: activeVerseCtx.vIdx,
+          ref: activeVerseCtx.ref, text: activeVerseCtx.text
         };
         showToast('Добавлено в закладки');
       }
@@ -1067,72 +1879,54 @@
       renderChapter(null, $('reader-scroll').scrollTop);
       $('dlg-verse').close();
     });
+    $('btn-verse-card').addEventListener('click', () => { if (activeVerseCtx) shareQuoteCard(activeVerseCtx.text, activeVerseCtx.ref); });
+    $('btn-verse-compare').addEventListener('click', showVerseComparison);
+    $('btn-verse-xrefs').addEventListener('click', showVerseCrossRefs);
     $('btn-verse-copy').addEventListener('click', () => {
       if (!activeVerseCtx) return;
       navigator.clipboard?.writeText(`${activeVerseCtx.text} (${activeVerseCtx.ref})`);
       showToast('Стих скопирован');
     });
-    $('btn-verse-share').addEventListener('click', () => {
-      if (!activeVerseCtx) return;
-      shareText(`${activeVerseCtx.text} — ${activeVerseCtx.ref}`);
-    });
+    $('btn-verse-share').addEventListener('click', () => { if (activeVerseCtx) shareText(`${activeVerseCtx.text} — ${activeVerseCtx.ref}`); });
     $('btn-verse-save-note').addEventListener('click', () => {
       if (!activeVerseCtx) return;
-      const val = $('dlg-verse-note').value.trim();
+      const val = $('dlg-verse-note').value.trim().slice(0, 4000);
       if (val) {
         state.notes[activeVerseCtx.key] = {
-          bookNr: activeVerseCtx.book.nr,
-          chIdx: activeVerseCtx.chIdx,
-          vIdx: activeVerseCtx.vIdx,
-          ref: activeVerseCtx.ref,
-          text: activeVerseCtx.text,
-          note: val
+          bookNr: activeVerseCtx.book.nr, chIdx: activeVerseCtx.chIdx, vIdx: activeVerseCtx.vIdx,
+          ref: activeVerseCtx.ref, text: activeVerseCtx.text, note: val
         };
-      } else {
-        delete state.notes[activeVerseCtx.key];
-      }
+      } else delete state.notes[activeVerseCtx.key];
       saveState();
       renderChapter(null, $('reader-scroll').scrollTop);
       $('dlg-verse').close();
       showToast(val ? 'Заметка сохранена' : 'Заметка удалена');
     });
 
-    // Settings controls
-    $('chk-aurora').addEventListener('change', (e) => {
-      state.aurora = e.target.checked;
-      saveState();
-      applyAppearance();
+    // Settings Hub back button (preserves hub scroll position!)
+    $('btn-settings-back').addEventListener('click', () => {
+      activeSettingsPanel = null;
+      renderSettingsHub();
+      requestAnimationFrame(() => { $('menu-scroll').scrollTop = settingsHubScrollTop; });
     });
-    $('rng-font-size').addEventListener('input', (e) => {
-      state.fontSize = Number(e.target.value);
-      saveState();
-      applyAppearance();
-    });
-    $('rng-line-height').addEventListener('input', (e) => {
-      state.lineHeight = Number(e.target.value);
-      saveState();
-      applyAppearance();
-    });
-    for (const btn of document.querySelectorAll('[data-font]')) {
-      btn.addEventListener('click', () => {
-        state.fontFamily = btn.dataset.font;
-        saveState();
-        applyAppearance();
-      });
-    }
-    $('chk-verse-nums').addEventListener('change', (e) => {
-      state.showVerseNums = e.target.checked;
-      saveState();
-      applyAppearance();
-    });
-    $('chk-brackets').addEventListener('change', (e) => {
-      state.showBrackets = e.target.checked;
-      saveState();
-      renderChapter(null, $('reader-scroll').scrollTop);
-    });
+
+    $('chk-aurora').addEventListener('change', (e) => { state.aurora = e.target.checked; saveState(); applyAppearance(); });
+    $('chk-custom-theme').addEventListener('change', (e) => { state.customThemeEnabled = e.target.checked; saveState(); applyAppearance(); });
+    $('clr-custom-bg').addEventListener('input', (e) => { state.customBg = e.target.value; saveState(); applyAppearance(); });
+    $('clr-custom-text').addEventListener('input', (e) => { state.customText = e.target.value; saveState(); applyAppearance(); });
+    $('clr-custom-accent').addEventListener('input', (e) => { state.customAccent = e.target.value; saveState(); applyAppearance(); });
+    $('rng-font-size').addEventListener('input', (e) => { state.fontSize = Number(e.target.value); saveState(); applyAppearance(); });
+    $('rng-line-height').addEventListener('input', (e) => { state.lineHeight = Number(e.target.value); saveState(); applyAppearance(); });
+    $('chk-first-indent').addEventListener('change', (e) => { state.firstLineIndent = e.target.checked; saveState(); applyAppearance(); });
+    $('chk-brackets').addEventListener('change', (e) => { state.showBrackets = e.target.checked; saveState(); renderChapter(null, $('reader-scroll').scrollTop); });
+    $('chk-immersive-tap').addEventListener('change', (e) => { state.immersiveDoubleTap = e.target.checked; saveState(); });
+    $('chk-swipe-chapters').addEventListener('change', (e) => { state.swipeChapters = e.target.checked; saveState(); });
+    $('chk-song-chords').addEventListener('change', (e) => { state.showChords = e.target.checked; saveState(); updateChordButtons(); });
+    $('rng-tts-rate').addEventListener('input', (e) => { state.ttsRate = Number(e.target.value); saveState(); syncSettingsControls(); });
+    $('rng-song-speed').addEventListener('input', (e) => { state.songScrollSpeed = Number(e.target.value); saveState(); syncSettingsControls(); });
     $('btn-cache-all').addEventListener('click', cacheAllOffline);
 
-    // Backup export / import
+    // Backup export / hardened import
     $('btn-export-backup').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1145,14 +1939,15 @@
     $('inp-import-backup').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      if (file.size > MAX_BACKUP_BYTES) { showToast('Файл больше 5 МБ отклонён'); e.target.value = ''; return; }
       try {
-        const parsed = JSON.parse(await file.text());
-        state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        state = sanitizeState(JSON.parse(await file.text()));
         saveState();
         applyAppearance();
         renderChapter();
         renderSongsList();
         renderSavedList();
+        renderPlans();
         showToast('Копия загружена');
       } catch {
         showToast('Неверный формат файла');
@@ -1160,50 +1955,37 @@
       e.target.value = '';
     });
 
-    // iOS banner
     $('btn-ios-how').addEventListener('click', () => $('dlg-ios-help').showModal());
-    $('btn-ios-dismiss').addEventListener('click', () => {
-      state.iosBannerDismissed = true;
-      saveState();
-      $('ios-banner').hidden = true;
-    });
-  }
-
-  function shareText(text) {
-    if (navigator.share) {
-      navigator.share({ text }).catch(() => {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      showToast('Скопировано в буфер');
-    }
+    $('btn-ios-dismiss').addEventListener('click', () => { state.iosBannerDismissed = true; saveState(); $('ios-banner').hidden = true; });
   }
 
   async function init() {
     initDialogFallbacks();
     bindEvents();
     applyAppearance();
-    checkIosBanner();
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!isStandalone && !state.iosBannerDismissed) $('ios-banner').hidden = false;
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    try {
-      currentBible = await loadBible(state.translationId);
-    } catch {
-      state.translationId = 'synodal';
-      currentBible = await loadBible('synodal');
+    try { currentBible = await loadBible(state.translationId); }
+    catch { state.translationId = 'synodal'; currentBible = await loadBible('synodal'); }
+    if (state.parallelMode) {
+      try { secondaryBible = await loadBible(state.secondaryTranslationId); }
+      catch { state.parallelMode = false; }
     }
+    recordTodayStreak();
     renderChapter();
     renderBooksGrid();
     updateDailyVerse();
+    renderPlans();
 
     try {
       const sResp = await fetch('data/songs.json');
-      if (sResp.ok) {
-        songs = await sResp.json();
-        renderSongsList();
-      }
+      if (sResp.ok) { songs = await sResp.json(); renderSongsList(); }
     } catch { /* songs unavailable */ }
   }
 
