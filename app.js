@@ -1706,7 +1706,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v2');
+          const cache = await caches.open('synodal-bible-pwa-v3');
           await cache.put(f, res.clone());
         }
         done++;
@@ -1968,7 +1968,13 @@
     if (!isStandalone && !state.iosBannerDismissed) $('ios-banner').hidden = false;
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
 
     try { currentBible = await loadBible(state.translationId); }
