@@ -1765,7 +1765,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v4');
+          const cache = await caches.open('synodal-bible-pwa-v5');
           await cache.put(f, res.clone());
         }
         done++;
@@ -2021,8 +2021,9 @@
     bindEvents();
     applyAppearance();
 
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (!isStandalone && !state.iosBannerDismissed) $('ios-banner').hidden = false;
+    if (isIos && !isStandalone && !state.iosBannerDismissed) $('ios-banner').hidden = false;
 
     if ('serviceWorker' in navigator) {
       let swReloading = false;

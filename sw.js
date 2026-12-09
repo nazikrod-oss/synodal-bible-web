@@ -1,10 +1,10 @@
-const CACHE_NAME = 'synodal-bible-pwa-v4';
+const CACHE_NAME = 'synodal-bible-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './themes.js',
-  './app.js',
+  './styles.css?v=5',
+  './themes.js?v=5',
+  './app.js?v=5',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',

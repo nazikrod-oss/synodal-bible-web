@@ -52,10 +52,33 @@ html[data-visual="EINK_PAPER"] body { background: var(--bg-top); }
 html[data-visual="MONASTIC_SLUZHEBNIK"] { --blur-strength: 0px; }
 html[data-visual="MONASTIC_SLUZHEBNIK"] .glass-card { border-width: 1.4px; }
 
-/* Subtle ambient glass depth so frosted glass panels visibly refract */
-html[data-visual="SOFT_GLASS"] .aurora-backdrop { opacity: 0.48; }
+html[data-visual="SOFT_GLASS"] .aurora-backdrop { opacity: 0.72; }
 html[data-visual="SOFT_GLASS"][data-aurora="off"] .aurora-blob { animation: none; }
 html[data-aurora="on"] .aurora-backdrop { opacity: 1 !important; }
+html[data-visual="SOFT_GLASS"] .glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.035) 100%);
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 36px rgba(0, 0, 0, 0.44);
+}
+html[data-visual="SOFT_GLASS"] .glass-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 34px rgba(0, 0, 0, 0.48);
+}
+html[data-visual="SOFT_GLASS"] .pill-btn,
+html[data-visual="SOFT_GLASS"] .chip-btn,
+html[data-visual="SOFT_GLASS"] .seg-btn {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+html[data-visual="SOFT_GLASS"] .seg-btn.is-selected,
+html[data-visual="SOFT_GLASS"] .chip-btn.is-selected,
+html[data-visual="SOFT_GLASS"] .nav-item.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
 
 /* Clean subtle scrollbar */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
