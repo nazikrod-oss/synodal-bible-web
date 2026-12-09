@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru" data-theme="black" data-aurora="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#000000" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Библия">
+  <title>Синодальная Библия</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="aurora-backdrop" aria-hidden="true">
+    <span class="aurora-blob blob-1"></span>
+    <span class="aurora-blob blob-2"></span>
+    <span class="aurora-blob blob-3"></span>
+    <span class="aurora-blob blob-4"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar glass-bar" id="top-bar">
+      <button type="button" class="top-title-btn" id="btn-open-books" aria-label="Выбрать книгу и главу">
+        <span id="top-bar-title">Бытие 1</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <div class="top-actions">
+        <button type="button" class="pill-btn" id="btn-tts-toggle" aria-label="Озвучить главу" title="Озвучить главу">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+        </button>
+        <button type="button" class="pill-btn pill-text" id="btn-translation" aria-label="Выбрать перевод">СИН</button>
+      </div>
+    </header>
+
+    <!-- iOS Install Banner (only shown in Safari browser, hidden in standalone) -->
+    <div class="ios-banner glass-card" id="ios-banner" hidden>
+      <div class="ios-banner-text">
+        <strong>Установите на iPhone</strong>
+        <span>Нажмите «Поделиться» → «На экран „Домой“» — откроется во весь экран и будет работать офлайн.</span>
+      </div>
+      <div class="ios-banner-actions">
+        <button type="button" class="chip-btn" id="btn-ios-how">Как?</button>
+        <button type="button" class="icon-close-btn" id="btn-ios-dismiss" aria-label="Скрыть">✕</button>
+      </div>
+    </div>
+
+    <!-- Main Viewports (cached via content-visibility for zero-freeze tab switches) -->
+    <main class="main-stage">
+      <!-- TAB 1: READER -->
+      <section class="tab-panel is-active" id="tab-reader" aria-label="Чтение Библии">
+        <div class="reader-scroll" id="reader-scroll">
+          <div class="reader-chapter-head">
+            <h1 id="chapter-heading">Бытие, глава 1</h1>
+            <span class="chapter-meta" id="chapter-meta">Синодальный перевод</span>
+          </div>
+          <article class="verses-list" id="verses-list" aria-live="polite"></article>
+          <nav class="chapter-pager" aria-label="Переход по главам">
+            <button type="button" class="pager-btn glass-card" id="btn-prev-chapter">← Предыдущая</button>
+            <button type="button" class="pager-btn glass-card" id="btn-next-chapter">Следующая →</button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- TAB 2: BOOKS -->
+      <section class="tab-panel" id="tab-books" aria-label="Выбор книги">
+        <div class="panel-scroll">
+          <div class="sub-header glass-card" id="books-header">
+            <button type="button" class="back-inline-btn" id="btn-books-back" hidden>← Назад</button>
+            <span class="sub-header-title" id="books-step-title">Выбор книги</span>
+            <span class="sub-header-meta" id="books-step-meta">66 книг</span>
+          </div>
+          <div id="books-grid-container"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXPLORER (1024 SONGS) -->
+      <section class="tab-panel" id="tab-explorer" aria-label="Песенник Проводник">
+        <div class="panel-scroll">
+          <div class="explorer-sticky">
+            <div class="search-box glass-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input type="search" id="song-search-input" placeholder="Номер, название или строка песни" autocomplete="off" enterkeyhint="search">
+              <button type="button" class="clear-input-btn" id="btn-clear-song-search" hidden aria-label="Очистить поиск">✕</button>
+            </div>
+            <div class="explorer-toolbar">
+              <div class="seg-group">
+                <button type="button" class="seg-btn is-selected" id="btn-songs-all">Все (1024)</button>
+                <button type="button" class="seg-btn" id="btn-songs-fav">Избранное (0)</button>
+              </div>
+              <div class="quick-song-actions">
+                <button type="button" class="chip-btn" id="btn-random-song">🎲 Случайная</button>
+                <button type="button" class="chip-btn is-selected" id="btn-chords-quick">Аккорды: Вкл</button>
+              </div>
+            </div>
+          </div>
+          <div class="songs-list" id="songs-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MENU -->
+      <section class="tab-panel" id="tab-menu" aria-label="Меню и настройки">
+        <div class="panel-scroll">
+          <!-- Menu sub-nav pills -->
+          <div class="menu-pills" role="tablist">
+            <button type="button" class="seg-btn is-selected" data-menu-view="search">Поиск</button>
+            <button type="button" class="seg-btn" data-menu-view="daily">Стих дня</button>
+            <button type="button" class="seg-btn" data-menu-view="saved">Закладки</button>
+            <button type="button" class="seg-btn" data-menu-view="settings">Дизайн и настройки</button>
+          </div>
+
+          <!-- Subview: Bible Search -->
+          <div class="menu-subview is-active" id="menu-view-search">
+            <div class="search-box glass-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input type="search" id="bible-search-input" placeholder="Поиск по всей Библии (от 3 букв)" autocomplete="off" enterkeyhint="search">
+              <button type="button" class="clear-input-btn" id="btn-clear-bible-search" hidden aria-label="Очистить">✕</button>
+            </div>
+            <p class="muted-hint" id="bible-search-meta">Ищет мгновенно и офлайн по всем 66 книгам выбранного перевода.</p>
+            <div class="results-list" id="bible-search-results"></div>
+          </div>
+
+          <!-- Subview: Daily Verse -->
+          <div class="menu-subview" id="menu-view-daily">
+            <div class="glass-card daily-card">
+              <span class="daily-kicker" id="daily-date-label">Стих дня</span>
+              <blockquote class="daily-text" id="daily-verse-text">Загрузка...</blockquote>
+              <div class="daily-ref" id="daily-verse-ref"></div>
+              <div class="daily-actions">
+                <button type="button" class="primary-btn" id="btn-daily-open">Открыть в главе</button>
+                <button type="button" class="chip-btn" id="btn-daily-share">Поделиться</button>
+                <button type="button" class="chip-btn" id="btn-daily-random">Случайный стих</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subview: Bookmarks & Notes -->
+          <div class="menu-subview" id="menu-view-saved">
+            <div class="glass-card saved-summary">
+              <span id="saved-stats">Закладок: 0 • Заметок: 0</span>
+            </div>
+            <div class="results-list" id="saved-list"></div>
+          </div>
+
+          <!-- Subview: Settings & Design -->
+          <div class="menu-subview" id="menu-view-settings">
+            <div class="glass-card settings-card">
+              <h2>Дизайн и палитра</h2>
+              <p class="card-desc">Выберите настроение приложения — каждая тема работает полностью офлайн.</p>
+              <div class="theme-grid" id="theme-grid"></div>
+              <label class="toggle-row">
+                <div>
+                  <strong>Переливающийся фон</strong>
+                  <span>Цвета текущей темы мягко и неспешно перетекают на фоне.</span>
+                </div>
+                <input type="checkbox" id="chk-aurora">
+              </label>
+            </div>
+
+            <div class="glass-card settings-card">
+              <h2>Текст и чтение</h2>
+              <div class="range-row">
+                <div class="range-head">
+                  <span>Размер шрифта</span>
+                  <strong id="lbl-font-size">18 px</strong>
+                </div>
+                <input type="range" id="rng-font-size" min="14" max="28" step="1" value="18">
+              </div>
+              <div class="range-row">
+                <div class="range-head">
+                  <span>Межстрочный интервал</span>
+                  <strong id="lbl-line-height">1.55</strong>
+                </div>
+                <input type="range" id="rng-line-height" min="1.25" max="2.0" step="0.05" value="1.55">
+              </div>
+              <div class="font-row">
+                <button type="button" class="chip-btn is-selected" data-font="serif">Книжный</button>
+                <button type="button" class="chip-btn" data-font="sans">Современный</button>
+                <button type="button" class="chip-btn" data-font="mono">Строгий</button>
+              </div>
+              <label class="toggle-row">
+                <div>
+                  <strong>Номера стихов</strong>
+                  <span>Показывать номера перед каждым стихом.</span>
+                </div>
+                <input type="checkbox" id="chk-verse-nums" checked>
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>Вставки в скобках [ ]</strong>
+                  <span>Показывать традиционные вставки в Синодальном переводе.</span>
+                </div>
+                <input type="checkbox" id="chk-brackets" checked>
+              </label>
+            </div>
+
+            <div class="glass-card settings-card">
+              <h2>Офлайн-доступ и резервная копия</h2>
+              <p class="card-desc" id="offline-status-text">Синодальный перевод и все 1024 песни кэшируются автоматически. Можно скачать и остальные переводы для чтения без интернета.</p>
+              <div class="settings-btn-row">
+                <button type="button" class="primary-btn" id="btn-cache-all">Скачать все 4 перевода офлайн</button>
+              </div>
+              <div class="settings-btn-row">
+                <button type="button" class="chip-btn" id="btn-export-backup">Сохранить копию</button>
+                <label class="chip-btn file-btn">
+                  Загрузить копию
+                  <input type="file" id="inp-import-backup" accept="application/json" hidden>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav glass-bar" aria-label="Основная навигация">
+      <button type="button" class="nav-item is-active" data-tab="reader">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+        <span>Чтение</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="books">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>
+        <span>Книги</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="explorer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+        <span>Проводник</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+        <span>Меню</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: Translation Picker -->
+  <dialog class="sheet-dialog" id="dlg-translation" closedby="any" aria-labelledby="dlg-trans-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="dlg-trans-title">Перевод Библии</h1>
+      <form method="dialog"><button type="submit" class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <div class="translation-list" id="translation-list"></div>
+  </dialog>
+
+  <!-- MODAL 2: Verse Actions & Note -->
+  <dialog class="sheet-dialog" id="dlg-verse" closedby="any" aria-labelledby="dlg-verse-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="dlg-verse-title">Бытие 1:1</h1>
+      <form method="dialog"><button type="submit" class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <p class="sheet-verse-preview" id="dlg-verse-preview"></p>
+    <div class="hl-dots" id="dlg-hl-dots">
+      <button type="button" class="hl-dot hl-gold" data-hl="gold" aria-label="Золотой"></button>
+      <button type="button" class="hl-dot hl-blue" data-hl="blue" aria-label="Синий"></button>
+      <button type="button" class="hl-dot hl-green" data-hl="green" aria-label="Зелёный"></button>
+      <button type="button" class="hl-dot hl-rose" data-hl="rose" aria-label="Розовый"></button>
+      <button type="button" class="hl-dot hl-none" data-hl="" aria-label="Убрать выделение">✕</button>
+    </div>
+    <div class="sheet-actions-grid">
+      <button type="button" class="chip-btn" id="btn-verse-bookmark">Закладка</button>
+      <button type="button" class="chip-btn" id="btn-verse-copy">Копировать</button>
+      <button type="button" class="chip-btn" id="btn-verse-share">Поделиться</button>
+    </div>
+    <label class="note-label" for="dlg-verse-note">Личная заметка</label>
+    <textarea id="dlg-verse-note" rows="3" placeholder="Запишите мысль или молитву к стиху..."></textarea>
+    <div class="sheet-footer">
+      <button type="button" class="primary-btn" id="btn-verse-save-note">Сохранить заметку</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Fullscreen Song Viewer -->
+  <dialog class="full-dialog" id="dlg-song" closedby="any" aria-labelledby="dlg-song-title">
+    <div class="song-modal-wrap">
+      <header class="song-top-bar glass-bar">
+        <form method="dialog"><button type="submit" class="pill-btn" aria-label="Назад к песням">←</button></form>
+        <div class="song-head-titles">
+          <h1 id="dlg-song-title">Песня</h1>
+          <span id="dlg-song-num">№ 1</span>
+        </div>
+        <button type="button" class="pill-btn" id="btn-song-fav" aria-label="В избранное">♡</button>
+      </header>
+      <div class="song-controls-bar">
+        <button type="button" class="chip-btn is-selected" id="btn-song-chords">Аккорды</button>
+        <div class="transpose-pill">
+          <button type="button" id="btn-tr-minus" aria-label="Ниже на полтона">−</button>
+          <span id="lbl-transpose">0</span>
+          <button type="button" id="btn-tr-plus" aria-label="Выше на полтона">+</button>
+        </div>
+        <button type="button" class="chip-btn" id="btn-song-autoscroll">▶ Авто</button>
+        <div class="transpose-pill">
+          <button type="button" id="btn-sfont-minus" aria-label="Меньше">A−</button>
+          <button type="button" id="btn-sfont-plus" aria-label="Больше">A+</button>
+        </div>
+      </div>
+      <div class="song-body-scroll" id="song-body-scroll">
+        <div class="song-lyrics" id="song-lyrics"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 4: iOS Install Help -->
+  <dialog class="sheet-dialog" id="dlg-ios-help" closedby="any" aria-labelledby="dlg-ios-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="dlg-ios-title">Как установить на iPhone</h1>
+      <form method="dialog"><button type="submit" class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <ol class="ios-steps">
+      <li>Откройте эту страницу именно в <strong>Safari</strong>.</li>
+      <li>Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) внизу экрана.</li>
+      <li>Пролистайте меню и выберите <strong>«На экран „Домой“»</strong> → <strong>«Добавить»</strong>.</li>
+      <li>Готово — иконка появится на рабочем столе iPhone, а приложение будет открываться во весь экран и работать без интернета.</li>
+    </ol>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
