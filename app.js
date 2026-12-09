@@ -427,7 +427,10 @@
 
     syncSettingsControls();
     renderBottomNav();
-    if (currentBible) renderBooksGrid();
+    if (currentBible) {
+      renderBooksGrid();
+      renderIpadSidebar();
+    }
   }
 
   function syncSettingsControls() {
@@ -752,6 +755,50 @@
     }
   }
 
+  function appendFormattedVerse(targetEl, raw) {
+    const text = formatVerseText(raw);
+    if (!state.showBrackets || !text.includes('[')) {
+      targetEl.textContent = text;
+      return;
+    }
+    const parts = text.split(/(\[[^\]]+\])/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith('[') && part.endsWith(']')) {
+        const sp = document.createElement('span');
+        sp.className = 'verse-bracket';
+        sp.textContent = part;
+        targetEl.appendChild(sp);
+      } else {
+        targetEl.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  function renderIpadSidebar() {
+    const list = $('ipad-sidebar-list');
+    if (!list || !currentBible) return;
+    const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
+    $('ipad-sidebar-trans').textContent = meta.short;
+    const isDark = document.documentElement.style.colorScheme !== 'light';
+    const frag = document.createDocumentFragment();
+    for (const b of currentBible.books) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isCur = b.nr === state.bookNr;
+      btn.className = 'ipad-book-btn' + (isCur ? ' is-current' : '');
+      const name = document.createElement('span');
+      name.textContent = b.name;
+      if (!isCur) name.style.color = bookSectionColor(b.nr, isDark);
+      const cnt = document.createElement('small');
+      cnt.textContent = String(b.chapters.length);
+      btn.append(name, cnt);
+      btn.addEventListener('click', () => openLocation(b.nr, 0, null));
+      frag.appendChild(btn);
+    }
+    list.replaceChildren(frag);
+  }
+
   function renderChapter(scrollToVerseIdx = null, preserveScrollTop = null) {
     const book = getBook(state.bookNr);
     if (!book) return;
@@ -762,13 +809,22 @@
     const secMeta = TRANSLATIONS.find((t) => t.id === state.secondaryTranslationId);
     $('top-bar-title').textContent = `${book.name} ${state.chapterIdx + 1}`;
     $('btn-translation').textContent = meta.short;
-    $('chapter-heading').textContent = `${book.name}, глава ${state.chapterIdx + 1}`;
-    $('chapter-meta').textContent = state.parallelMode && secMeta ? `${meta.short} + ${secMeta.short}` : meta.title;
+    $('chapter-kicker').textContent = `ГЛАВА ${state.chapterIdx + 1} ИЗ ${book.chapters.length}`;
+    $('chapter-heading').textContent = book.name;
+    $('chapter-meta').textContent = state.parallelMode && secMeta ? `${meta.title} ⇄ ${secMeta.title}` : meta.title;
+
+    const colHeads = $('parallel-col-heads');
+    const isParallelReady = Boolean(state.parallelMode && secondaryBible && secMeta);
+    colHeads.hidden = !isParallelReady;
+    if (isParallelReady) {
+      $('pcol-left').textContent = meta.title;
+      $('pcol-right').textContent = secMeta.title;
+    }
 
     const list = $('verses-list');
     const frag = document.createDocumentFragment();
     const verses = book.chapters[state.chapterIdx] || [];
-    const secBook = state.parallelMode && secondaryBible ? getBook(book.nr, secondaryBible) : null;
+    const secBook = isParallelReady ? getBook(book.nr, secondaryBible) : null;
     const secVerses = secBook?.chapters?.[state.chapterIdx] || null;
 
     verses.forEach((rawText, vIdx) => {
@@ -778,34 +834,44 @@
       const noteObj = state.notes[key];
 
       const row = document.createElement('div');
-      row.className = 'verse-item' + (hl ? ` hl-${hl}` : '');
+      row.className = 'verse-item' + (isParallelReady ? ' is-parallel' : '') + (hl ? ` hl-${hl}` : '');
       row.dataset.vidx = String(vIdx);
+
+      const leftCol = isParallelReady ? document.createElement('div') : row;
 
       const num = document.createElement('span');
       num.className = 'verse-num';
       num.textContent = String(vIdx + 1);
 
       const txt = document.createElement('span');
-      txt.textContent = formatVerseText(rawText);
-      row.append(num, txt);
+      appendFormattedVerse(txt, rawText);
+      leftCol.append(num, txt);
 
       if (isBm || noteObj) {
         const badge = document.createElement('span');
         badge.className = 'verse-badges';
         badge.textContent = `${isBm ? '🔖' : ''}${noteObj ? '📝' : ''}`;
-        row.appendChild(badge);
+        leftCol.appendChild(badge);
       }
 
-      if (secVerses && secVerses[vIdx]) {
-        const sub = document.createElement('div');
-        sub.className = 'parallel-verse-sub';
-        sub.textContent = `${secMeta?.short || ''}: ${formatVerseText(secVerses[vIdx])}`;
-        row.appendChild(sub);
+      if (isParallelReady) {
+        const rightCol = document.createElement('div');
+        rightCol.className = 'parallel-col-right';
+        if (secVerses && secVerses[vIdx]) {
+          const rNum = document.createElement('span');
+          rNum.className = 'verse-num';
+          rNum.textContent = String(vIdx + 1);
+          const rTxt = document.createElement('span');
+          appendFormattedVerse(rTxt, secVerses[vIdx]);
+          rightCol.append(rNum, rTxt);
+        }
+        row.append(leftCol, rightCol);
       }
 
       if (noteObj && noteObj.note) {
         const noteEl = document.createElement('div');
         noteEl.className = 'verse-note-inline';
+        if (isParallelReady) noteEl.style.gridColumn = '1 / -1';
         noteEl.textContent = noteObj.note;
         row.appendChild(noteEl);
       }
@@ -816,6 +882,7 @@
 
     list.replaceChildren(frag);
     renderParallelBar();
+    renderIpadSidebar();
 
     const bookIdx = currentBible.books.findIndex((b) => b.nr === book.nr);
     $('btn-prev-chapter').disabled = bookIdx === 0 && state.chapterIdx === 0;
@@ -831,6 +898,16 @@
     } else {
       scroller.scrollTop = 0;
     }
+    updateReadProgress();
+  }
+
+  function updateReadProgress() {
+    const scroller = $('reader-scroll');
+    const bar = $('read-progress-fill');
+    if (!scroller || !bar) return;
+    const max = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+    const pct = Math.min(100, Math.max(0, (scroller.scrollTop / max) * 100));
+    bar.style.width = `${pct.toFixed(1)}%`;
   }
 
   function openLocation(bookNr, chIdx, verseIdx = null) {
@@ -1049,11 +1126,14 @@
     }, 'image/png');
   }
 
-  // TTS
+  // TTS + Mini-Player Bar
+  let ttsPaused = false;
   function stopTts() {
     ttsActive = false;
+    ttsPaused = false;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     $('btn-tts-toggle').classList.remove('is-active');
+    $('tts-mini-bar').hidden = true;
     for (const el of document.querySelectorAll('.verse-item.is-speaking')) el.classList.remove('is-speaking');
   }
 
@@ -1062,14 +1142,19 @@
     const book = getBook(state.bookNr);
     const verses = book?.chapters?.[state.chapterIdx] || [];
     if (ttsVerseIdx >= verses.length) { stopTts(); return; }
+    if (ttsVerseIdx < 0) ttsVerseIdx = 0;
+    $('tts-mini-bar').hidden = false;
+    $('tts-mini-label').textContent = `${book.name} ${state.chapterIdx + 1}:${ttsVerseIdx + 1}`;
+    $('btn-tts-pause').textContent = ttsPaused ? '▶' : '⏸';
     for (const el of document.querySelectorAll('.verse-item.is-speaking')) el.classList.remove('is-speaking');
     const row = $('verses-list').querySelector(`[data-vidx="${ttsVerseIdx}"]`);
     if (row) { row.classList.add('is-speaking'); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(formatVerseText(verses[ttsVerseIdx]));
     utter.lang = 'ru-RU';
     utter.rate = state.ttsRate;
-    utter.onend = () => { if (ttsActive) { ttsVerseIdx += 1; speakNextVerse(); } };
-    utter.onerror = () => stopTts();
+    utter.onend = () => { if (ttsActive && !ttsPaused) { ttsVerseIdx += 1; speakNextVerse(); } };
+    utter.onerror = () => { if (!ttsPaused) stopTts(); };
     window.speechSynthesis.speak(utter);
   }
 
@@ -1077,9 +1162,22 @@
     if (!('speechSynthesis' in window)) { showToast('Озвучка недоступна'); return; }
     if (ttsActive) { stopTts(); return; }
     ttsActive = true;
+    ttsPaused = false;
     ttsVerseIdx = 0;
     $('btn-tts-toggle').classList.add('is-active');
     speakNextVerse();
+  }
+
+  function openQuickAaSheet() {
+    $('lbl-aa-size').textContent = `${state.fontSize} px`;
+    renderChipRow('quick-aa-fonts', FONTS, state.fontFamily, (id) => {
+      state.fontFamily = id; saveState(); applyAppearance(); openQuickAaSheet();
+    });
+    const quickThemes = THEMES.filter((t) => ['BLACK', 'BORDEAUX_VELVET', 'OXIDIZED_COPPER', 'KYOTO_MATCHA', 'SEPIA', 'LIGHT'].includes(t.id));
+    renderChipRow('quick-aa-themes', quickThemes.map((t) => ({ id: t.id, title: t.title })), state.themeMode, (id) => {
+      state.customThemeEnabled = false; state.themeMode = id; saveState(); applyAppearance(); openQuickAaSheet();
+    });
+    if (!$('dlg-quick-aa').open) $('dlg-quick-aa').showModal();
   }
 
   // Exact Android bookSectionColor(nr, isDark) from BibleModels.kt
@@ -1785,7 +1883,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v6');
+          const cache = await caches.open('synodal-bible-pwa-v7');
           await cache.put(f, res.clone());
         }
         done++;
@@ -1809,8 +1907,21 @@
 
   function bindEvents() {
     $('btn-open-books').addEventListener('click', () => switchTab('books'));
+    $('btn-quick-aa').addEventListener('click', openQuickAaSheet);
+    $('btn-aa-minus').addEventListener('click', () => { state.fontSize = Math.max(14, state.fontSize - 1); saveState(); applyAppearance(); $('lbl-aa-size').textContent = `${state.fontSize} px`; });
+    $('btn-aa-plus').addEventListener('click', () => { state.fontSize = Math.min(30, state.fontSize + 1); saveState(); applyAppearance(); $('lbl-aa-size').textContent = `${state.fontSize} px`; });
     $('btn-translation').addEventListener('click', openTranslationDialog);
     $('btn-tts-toggle').addEventListener('click', toggleTts);
+    $('btn-tts-prev').addEventListener('click', () => { if (ttsActive) { ttsPaused = false; ttsVerseIdx = Math.max(0, ttsVerseIdx - 1); speakNextVerse(); } });
+    $('btn-tts-next').addEventListener('click', () => { if (ttsActive) { ttsPaused = false; ttsVerseIdx += 1; speakNextVerse(); } });
+    $('btn-tts-pause').addEventListener('click', () => {
+      if (!ttsActive) return;
+      ttsPaused = !ttsPaused;
+      if (ttsPaused) { window.speechSynthesis.cancel(); $('btn-tts-pause').textContent = '▶'; }
+      else speakNextVerse();
+    });
+    $('btn-tts-stop').addEventListener('click', stopTts);
+    $('reader-scroll').addEventListener('scroll', updateReadProgress, { passive: true });
     $('btn-prev-chapter').addEventListener('click', () => stepChapter(-1));
     $('btn-next-chapter').addEventListener('click', () => stepChapter(1));
 
@@ -1965,6 +2076,20 @@
       showToast('Стих скопирован');
     });
     $('btn-verse-share').addEventListener('click', () => { if (activeVerseCtx) shareText(`${activeVerseCtx.text} — ${activeVerseCtx.ref}`); });
+    $('btn-verse-share-2').addEventListener('click', async () => {
+      if (!activeVerseCtx) return;
+      const m1 = TRANSLATIONS.find((t) => t.id === state.translationId);
+      const m2 = TRANSLATIONS.find((t) => t.id === state.secondaryTranslationId) || TRANSLATIONS[1];
+      try {
+        const b2 = await loadBible(m2.id);
+        const bk2 = getBook(activeVerseCtx.book.nr, b2);
+        const t2 = bk2?.chapters?.[activeVerseCtx.chIdx]?.[activeVerseCtx.vIdx];
+        const msg = `${activeVerseCtx.ref}\n\n${m1?.short || ''}: ${activeVerseCtx.text}\n\n${m2.short}: ${formatVerseText(t2 || '')}`;
+        shareText(msg);
+      } catch {
+        showToast('Скачайте второй перевод в Настройках');
+      }
+    });
     $('btn-verse-save-note').addEventListener('click', () => {
       if (!activeVerseCtx) return;
       const val = $('dlg-verse-note').value.trim().slice(0, 4000);

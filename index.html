@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <div class="aurora-backdrop" aria-hidden="true">
@@ -24,20 +24,32 @@
     <span class="aurora-blob blob-4"></span>
   </div>
 
-  <div class="app-shell" id="app-shell">
-    <!-- Top Bar -->
+  <div class="app-layout" id="app-layout">
+    <!-- iPad Persistent Sidebar (visible on >= 820px) -->
+    <aside class="ipad-sidebar glass-bar" id="ipad-sidebar" aria-label="Навигация по книгам iPad">
+      <div class="ipad-sidebar-head">
+        <strong>Книги Библии</strong>
+        <span id="ipad-sidebar-trans">СИН</span>
+      </div>
+      <div class="ipad-sidebar-list" id="ipad-sidebar-list"></div>
+    </aside>
+
+    <div class="app-shell" id="app-shell">
+    <!-- Floating Liquid Glass Top Bar -->
     <header class="top-bar glass-bar" id="top-bar">
       <button type="button" class="top-title-btn" id="btn-open-books" aria-label="Выбрать книгу и главу">
         <span id="top-bar-title">Бытие 1</span>
         <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div class="top-actions">
-        <button type="button" class="pill-btn" id="btn-parallel-toggle" aria-label="Два перевода" title="Параллельное чтение">⇄</button>
+        <button type="button" class="pill-btn" id="btn-quick-aa" aria-label="Быстрые настройки шрифта" title="Шрифт и размер">Aa</button>
+        <button type="button" class="pill-btn" id="btn-parallel-toggle" aria-label="Сравнение 2 переводов" title="Параллельное чтение">⇄</button>
         <button type="button" class="pill-btn" id="btn-tts-toggle" aria-label="Озвучить главу" title="Озвучить главу">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
         </button>
         <button type="button" class="pill-btn pill-text" id="btn-translation" aria-label="Выбрать перевод">СИН</button>
       </div>
+      <div class="read-progress-track" aria-hidden="true"><div class="read-progress-fill" id="read-progress-fill"></div></div>
     </header>
 
     <!-- iOS Install Banner (Safari browser only, hidden in standalone) -->
@@ -56,21 +68,38 @@
     <main class="main-stage">
       <!-- TAB 1: READER -->
       <section class="tab-panel is-active" id="tab-reader" aria-label="Чтение Библии">
-        <div class="parallel-bar glass-card" id="parallel-bar" hidden>
-          <span>Второй перевод:</span>
-          <div class="parallel-chips" id="parallel-chips"></div>
-          <button type="button" class="icon-close-btn" id="btn-close-parallel" aria-label="Закрыть параллельный режим">✕</button>
-        </div>
         <div class="reader-scroll" id="reader-scroll">
+          <div class="parallel-bar glass-card" id="parallel-bar" hidden>
+            <div class="parallel-bar-row">
+              <span class="parallel-label">Параллельно:</span>
+              <div class="parallel-chips" id="parallel-chips"></div>
+              <button type="button" class="icon-close-btn" id="btn-close-parallel" aria-label="Закрыть параллельный режим">✕</button>
+            </div>
+          </div>
           <div class="reader-chapter-head">
-            <h1 id="chapter-heading">Бытие, глава 1</h1>
+            <span class="chapter-kicker" id="chapter-kicker">ГЛАВА 1 ИЗ 50</span>
+            <h1 id="chapter-heading">Бытие</h1>
             <span class="chapter-meta" id="chapter-meta">Синодальный перевод</span>
+            <div class="chapter-ornament" aria-hidden="true"></div>
+          </div>
+          <div class="parallel-col-heads" id="parallel-col-heads" hidden>
+            <span id="pcol-left">СИН</span>
+            <span id="pcol-right">РБО</span>
           </div>
           <article class="verses-list" id="verses-list" aria-live="polite"></article>
           <nav class="chapter-pager" aria-label="Переход по главам">
             <button type="button" class="pager-btn glass-card" id="btn-prev-chapter">← Предыдущая</button>
             <button type="button" class="pager-btn glass-card" id="btn-next-chapter">Следующая →</button>
           </nav>
+        </div>
+
+        <!-- Floating TTS Mini-Player Bar -->
+        <div class="tts-mini-bar glass-bar" id="tts-mini-bar" hidden>
+          <button type="button" class="tts-ctrl" id="btn-tts-prev" aria-label="Предыдущий стих">‹</button>
+          <button type="button" class="tts-ctrl tts-play" id="btn-tts-pause" aria-label="Пауза">⏸</button>
+          <button type="button" class="tts-ctrl" id="btn-tts-next" aria-label="Следующий стих">›</button>
+          <span class="tts-mini-label" id="tts-mini-label">Озвучка...</span>
+          <button type="button" class="icon-close-btn" id="btn-tts-stop" aria-label="Остановить">✕</button>
         </div>
       </section>
 
@@ -367,7 +396,26 @@
 
     <!-- Bottom Navigation Bar (Exact Android VectorDrawable SVG icons) -->
     <nav class="bottom-nav glass-bar" id="bottom-nav" aria-label="Основная навигация"></nav>
+    </div>
   </div>
+
+  <!-- MODAL 0b: Quick Aa Reader Typography Sheet -->
+  <dialog class="sheet-dialog" id="dlg-quick-aa" closedby="any" aria-labelledby="dlg-aa-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="dlg-aa-title">Вид текста</h1>
+      <form method="dialog"><button type="submit" class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <div class="quick-aa-row">
+      <button type="button" class="chip-btn" id="btn-aa-minus">A−</button>
+      <strong id="lbl-aa-size">18 px</strong>
+      <button type="button" class="chip-btn" id="btn-aa-plus">A+</button>
+    </div>
+    <div class="sub-label">Шрифт</div>
+    <div class="font-row" id="quick-aa-fonts"></div>
+    <div class="sub-label">Быстрая тема</div>
+    <div class="font-row" id="quick-aa-themes"></div>
+  </dialog>
 
   <!-- MODAL 0: Sliding Liquid Glass Menu Panel -->
   <dialog class="sheet-dialog glass-menu-sheet" id="dlg-menu" closedby="any" aria-labelledby="dlg-menu-title">
@@ -411,6 +459,7 @@
       <button type="button" class="chip-btn" id="btn-verse-xrefs">Ссылки</button>
       <button type="button" class="chip-btn" id="btn-verse-copy">Копировать</button>
       <button type="button" class="chip-btn" id="btn-verse-share">Поделиться</button>
+      <button type="button" class="chip-btn" id="btn-verse-share-2">В 2 переводах</button>
     </div>
     <div id="dlg-verse-extra" class="verse-extra-box" hidden></div>
     <label class="note-label" for="dlg-verse-note">Личная заметка</label>
@@ -489,7 +538,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="themes.js?v=6" defer></script>
-  <script src="app.js?v=6" defer></script>
+  <script src="themes.js?v=7" defer></script>
+  <script src="app.js?v=7" defer></script>
 </body>
 </html>
