@@ -314,13 +314,102 @@
     return svg;
   }
 
-  // Safari <dialog closedby="any"> fallback (Modern Web Guidance)
+  // Safari <dialog closedby="any"> fallback + Universal Swipe-Down-to-Dismiss from ANYWHERE on all sheets
   function initDialogFallbacks() {
+    const findScrollableParent = (node, boundary) => {
+      let cur = node;
+      while (cur && cur !== boundary) {
+        if (cur.scrollHeight > cur.clientHeight + 2) {
+          const ov = getComputedStyle(cur).overflowY;
+          if (ov === 'auto' || ov === 'scroll') return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+
     for (const dlg of document.querySelectorAll('dialog')) {
       dlg.addEventListener('close', () => {
         dlg.returnValue = '';
+        dlg.style.transform = '';
+        dlg.style.transition = '';
         if (dlg.id === 'dlg-song') stopAutoScroll();
       });
+
+      if (dlg.classList.contains('sheet-dialog')) {
+        let startY = 0;
+        let startX = 0;
+        let startTs = 0;
+        let dragging = false;
+        let blocked = false;
+        let lastDy = 0;
+        let scrollEl = null;
+
+        dlg.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          startX = t.clientX;
+          startY = t.clientY;
+          startTs = Date.now();
+          dragging = false;
+          blocked = false;
+          lastDy = 0;
+          scrollEl = findScrollableParent(e.target, dlg);
+        }, { passive: true });
+
+        dlg.addEventListener('touchmove', (e) => {
+          if (e.touches.length !== 1 || blocked) return;
+          const t = e.touches[0];
+          const dx = t.clientX - startX;
+          const dy = t.clientY - startY;
+
+          if (!dragging) {
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+              blocked = true;
+              return;
+            }
+            if (dy < -8) {
+              blocked = true;
+              return;
+            }
+            if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+              const atTop = !scrollEl || scrollEl.scrollTop <= 2;
+              if (!atTop) {
+                blocked = true;
+                return;
+              }
+              dragging = true;
+              dlg.style.transition = 'none';
+            }
+          }
+
+          if (dragging) {
+            e.preventDefault();
+            lastDy = Math.max(0, dy);
+            dlg.style.transform = `translate3d(0, ${lastDy}px, 0)`;
+          }
+        }, { passive: false });
+
+        const finishSwipe = () => {
+          if (!dragging) return;
+          dragging = false;
+          const dt = Math.max(1, Date.now() - startTs);
+          const velocity = lastDy / dt;
+          if (lastDy > 82 || (lastDy > 34 && velocity > 0.45)) {
+            dlg.style.transition = 'transform 0.18s ease-out';
+            dlg.style.transform = 'translate3d(0, 100%, 0)';
+            setTimeout(() => { if (dlg.open) dlg.close(); }, 175);
+          } else {
+            dlg.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+            dlg.style.transform = 'translate3d(0, 0, 0)';
+            setTimeout(() => { dlg.style.transition = ''; dlg.style.transform = ''; }, 210);
+          }
+          lastDy = 0;
+        };
+
+        dlg.addEventListener('touchend', finishSwipe, { passive: true });
+        dlg.addEventListener('touchcancel', finishSwipe, { passive: true });
+      }
     }
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       const outside = (e, dialog) => {
@@ -799,36 +888,68 @@
     list.replaceChildren(frag);
   }
 
-  function renderChapter(scrollToVerseIdx = null, preserveScrollTop = null) {
-    const book = getBook(state.bookNr);
-    if (!book) return;
-    if (state.chapterIdx >= book.chapters.length) state.chapterIdx = 0;
-    if (state.chapterIdx < 0) state.chapterIdx = 0;
+  // Continuous Seamless Chapter Stream + Android-Style Vertical Quick-Scroll Stick
+  let loadedChapters = [];
+  let scrubberDragging = false;
+  let scrubberPeekTimer = null;
+  let scrollRafPending = false;
+  let savePosTimer = null;
 
+  function getAdjacentChapter(bookNr, chIdx, delta) {
+    if (!currentBible) return null;
+    const books = currentBible.books;
+    const bIdx = books.findIndex((b) => b.nr === bookNr);
+    if (bIdx === -1) return null;
+    const nextCh = chIdx + delta;
+    if (nextCh >= 0 && nextCh < books[bIdx].chapters.length) {
+      return { bookNr, chIdx: nextCh };
+    }
+    if (delta > 0 && bIdx + 1 < books.length) {
+      return { bookNr: books[bIdx + 1].nr, chIdx: 0 };
+    }
+    if (delta < 0 && bIdx - 1 >= 0) {
+      return { bookNr: books[bIdx - 1].nr, chIdx: books[bIdx - 1].chapters.length - 1 };
+    }
+    return null;
+  }
+
+  function buildChapterBlock(bookNr, chIdx) {
+    const book = getBook(bookNr);
+    if (!book || chIdx < 0 || chIdx >= book.chapters.length) return null;
     const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
     const secMeta = TRANSLATIONS.find((t) => t.id === state.secondaryTranslationId);
-    $('top-bar-title').textContent = `${book.name} ${state.chapterIdx + 1}`;
-    $('btn-translation').textContent = meta.short;
-    $('chapter-kicker').textContent = `ГЛАВА ${state.chapterIdx + 1} ИЗ ${book.chapters.length}`;
-    $('chapter-heading').textContent = book.name;
-    $('chapter-meta').textContent = state.parallelMode && secMeta ? `${meta.title} ⇄ ${secMeta.title}` : meta.title;
-
-    const colHeads = $('parallel-col-heads');
     const isParallelReady = Boolean(state.parallelMode && secondaryBible && secMeta);
-    colHeads.hidden = !isParallelReady;
-    if (isParallelReady) {
-      $('pcol-left').textContent = meta.title;
-      $('pcol-right').textContent = secMeta.title;
-    }
 
-    const list = $('verses-list');
-    const frag = document.createDocumentFragment();
-    const verses = book.chapters[state.chapterIdx] || [];
+    const section = document.createElement('section');
+    section.className = 'chapter-block';
+    section.dataset.bookNr = String(book.nr);
+    section.dataset.chIdx = String(chIdx);
+    section.dataset.bookName = book.name;
+    section.dataset.bookShort = BOOK_ABBREVS[book.nr] || book.name.slice(0, 4);
+    section.dataset.totalCh = String(book.chapters.length);
+
+    const head = document.createElement('div');
+    head.className = 'reader-chapter-head';
+    const kicker = document.createElement('span');
+    kicker.className = 'chapter-kicker';
+    kicker.textContent = `ГЛАВА ${chIdx + 1} ИЗ ${book.chapters.length}`;
+    const h1 = document.createElement('h1');
+    h1.textContent = book.name;
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'chapter-meta';
+    metaSpan.textContent = isParallelReady ? `${meta.title} ⇄ ${secMeta.title}` : meta.title;
+    const orn = document.createElement('div');
+    orn.className = 'chapter-ornament';
+    orn.setAttribute('aria-hidden', 'true');
+    head.append(kicker, h1, metaSpan, orn);
+    section.appendChild(head);
+
+    const verses = book.chapters[chIdx] || [];
     const secBook = isParallelReady ? getBook(book.nr, secondaryBible) : null;
-    const secVerses = secBook?.chapters?.[state.chapterIdx] || null;
+    const secVerses = secBook?.chapters?.[chIdx] || null;
 
     verses.forEach((rawText, vIdx) => {
-      const key = verseKey(book.nr, state.chapterIdx, vIdx);
+      const key = verseKey(book.nr, chIdx, vIdx);
       const hl = state.highlights[key];
       const isBm = Boolean(state.bookmarks[key]);
       const noteObj = state.notes[key];
@@ -876,38 +997,242 @@
         row.appendChild(noteEl);
       }
 
-      row.addEventListener('click', () => openVerseDialog(book, state.chapterIdx, vIdx, rawText));
-      frag.appendChild(row);
+      row.addEventListener('click', () => openVerseDialog(book, chIdx, vIdx, rawText));
+      section.appendChild(row);
     });
 
-    list.replaceChildren(frag);
+    return section;
+  }
+
+  function updateHeaderForCurrentLocation() {
+    const book = getBook(state.bookNr);
+    if (!book) return;
+    const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
+    $('top-bar-title').textContent = `${book.name} ${state.chapterIdx + 1}`;
+    $('btn-translation-label').textContent = meta.short;
+  }
+
+  function appendNextChapterIfNeeded() {
+    const list = $('verses-list');
+    if (!loadedChapters.length) return false;
+    const last = loadedChapters[loadedChapters.length - 1];
+    const next = getAdjacentChapter(last.bookNr, last.chIdx, 1);
+    if (!next) return false;
+    const block = buildChapterBlock(next.bookNr, next.chIdx);
+    if (!block) return false;
+    list.appendChild(block);
+    loadedChapters.push(next);
+    return true;
+  }
+
+  function prependPrevChapterIfNeeded() {
+    const scroller = $('reader-scroll');
+    const list = $('verses-list');
+    if (!loadedChapters.length) return false;
+    const first = loadedChapters[0];
+    const prev = getAdjacentChapter(first.bookNr, first.chIdx, -1);
+    if (!prev) return false;
+    const block = buildChapterBlock(prev.bookNr, prev.chIdx);
+    if (!block) return false;
+    const oldHeight = scroller.scrollHeight;
+    const oldTop = scroller.scrollTop;
+    list.insertBefore(block, list.firstChild);
+    loadedChapters.unshift(prev);
+    const added = scroller.scrollHeight - oldHeight;
+    if (added > 0) scroller.scrollTop = oldTop + added;
+    return true;
+  }
+
+  function renderChapter(scrollToVerseIdx = null, preserveScrollTop = null) {
+    const book = getBook(state.bookNr);
+    if (!book) return;
+    if (state.chapterIdx >= book.chapters.length) state.chapterIdx = 0;
+    if (state.chapterIdx < 0) state.chapterIdx = 0;
+
+    const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
+    const secMeta = TRANSLATIONS.find((t) => t.id === state.secondaryTranslationId);
+    const isParallelReady = Boolean(state.parallelMode && secondaryBible && secMeta);
+
+    updateHeaderForCurrentLocation();
+    const colHeads = $('parallel-col-heads');
+    colHeads.hidden = !isParallelReady;
+    if (isParallelReady) {
+      $('pcol-left').textContent = meta.title;
+      $('pcol-right').textContent = secMeta.title;
+    }
+
+    const list = $('verses-list');
+    list.replaceChildren();
+    loadedChapters = [];
+
+    const firstBlock = buildChapterBlock(book.nr, state.chapterIdx);
+    if (firstBlock) {
+      list.appendChild(firstBlock);
+      loadedChapters.push({ bookNr: book.nr, chIdx: state.chapterIdx });
+    }
+    // Pre-append next chapter immediately so reading flows seamlessly without interruption
+    appendNextChapterIfNeeded();
+
     renderParallelBar();
     renderIpadSidebar();
-
-    const bookIdx = currentBible.books.findIndex((b) => b.nr === book.nr);
-    $('btn-prev-chapter').disabled = bookIdx === 0 && state.chapterIdx === 0;
-    $('btn-next-chapter').disabled = bookIdx === currentBible.books.length - 1 && state.chapterIdx === book.chapters.length - 1;
 
     const scroller = $('reader-scroll');
     if (preserveScrollTop !== null) {
       scroller.scrollTop = preserveScrollTop;
-    } else if (scrollToVerseIdx !== null) {
-      const targetEl = list.querySelector(`[data-vidx="${scrollToVerseIdx}"]`);
+    } else if (scrollToVerseIdx !== null && firstBlock) {
+      const targetEl = firstBlock.querySelector(`[data-vidx="${scrollToVerseIdx}"]`);
       if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       else scroller.scrollTop = 0;
     } else {
       scroller.scrollTop = 0;
     }
-    updateReadProgress();
+    syncReaderScrollState(false);
   }
 
-  function updateReadProgress() {
+  function getActiveChapterBlock() {
     const scroller = $('reader-scroll');
+    const blocks = $('verses-list').querySelectorAll('.chapter-block');
+    if (!blocks.length) return null;
+    const probeY = scroller.scrollTop + 96;
+    let active = blocks[0];
+    for (const blk of blocks) {
+      if (blk.offsetTop <= probeY) active = blk;
+      else break;
+    }
+    return active;
+  }
+
+  function syncReaderScrollState(showPeek = false) {
+    const scroller = $('reader-scroll');
+    const list = $('verses-list');
     const bar = $('read-progress-fill');
-    if (!scroller || !bar) return;
-    const max = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
-    const pct = Math.min(100, Math.max(0, (scroller.scrollTop / max) * 100));
-    bar.style.width = `${pct.toFixed(1)}%`;
+    const scrubber = $('reader-scrubber');
+    const track = $('scrubber-track');
+    const thumb = $('scrubber-thumb');
+    const pill = $('scrubber-pill');
+    if (!scroller || !list) return;
+
+    // Auto-stream adjacent chapters seamlessly (only when not dragging scrubber)
+    if (!scrubberDragging) {
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 700) {
+        appendNextChapterIfNeeded();
+      }
+      if (scroller.scrollTop < 160 && scroller.scrollTop > 0) {
+        prependPrevChapterIfNeeded();
+      }
+    }
+
+    const active = getActiveChapterBlock();
+    if (!active) return;
+
+    const bNr = Number(active.dataset.bookNr);
+    const cIdx = Number(active.dataset.chIdx);
+    if (bNr !== state.bookNr || cIdx !== state.chapterIdx) {
+      state.bookNr = bNr;
+      state.chapterIdx = cIdx;
+      updateHeaderForCurrentLocation();
+      renderIpadSidebar();
+      clearTimeout(savePosTimer);
+      savePosTimer = setTimeout(() => { recordTodayStreak(); saveState(); }, 450);
+    }
+
+    // Per-chapter progress (0..1) so thumb snaps back to top when entering next chapter!
+    const probeY = scroller.scrollTop + 96;
+    const blkTop = active.offsetTop;
+    const blkSpan = Math.max(1, active.offsetHeight - Math.min(scroller.clientHeight * 0.45, active.offsetHeight * 0.35));
+    const fraction = Math.min(1, Math.max(0, (probeY - blkTop) / blkSpan));
+
+    if (bar) bar.style.width = `${(fraction * 100).toFixed(1)}%`;
+
+    if (track && thumb && !scrubberDragging) {
+      const usable = Math.max(1, track.clientHeight - 52);
+      const y = Math.round(fraction * usable);
+      thumb.style.transform = `translate3d(0, ${y}px, 0)`;
+
+      // Determine visible verse number for the pill
+      const verses = active.querySelectorAll('.verse-item');
+      let vNum = 1;
+      for (const v of verses) {
+        if (blkTop + v.offsetTop <= probeY + 24) vNum = Number(v.dataset.vidx) + 1;
+        else break;
+      }
+      if (pill) {
+        pill.textContent = `${active.dataset.bookShort} ${cIdx + 1}:${vNum}`;
+        pill.style.transform = `translate3d(0, ${Math.max(0, y + 6)}px, 0)`;
+      }
+    }
+
+    if (showPeek && scrubber && !scrubberDragging) {
+      scrubber.classList.add('is-peeking');
+      clearTimeout(scrubberPeekTimer);
+      scrubberPeekTimer = setTimeout(() => scrubber.classList.remove('is-peeking'), 1050);
+    }
+  }
+
+  function initReaderScrubber() {
+    const scrubber = $('reader-scrubber');
+    const track = $('scrubber-track');
+    const thumb = $('scrubber-thumb');
+    const pill = $('scrubber-pill');
+    const scroller = $('reader-scroll');
+    if (!scrubber || !track || !thumb || !scroller) return;
+
+    let frozenBlock = null;
+    let frozenVerses = [];
+
+    const applyDragAt = (clientY) => {
+      if (!frozenBlock) return;
+      const rect = track.getBoundingClientRect();
+      const usable = Math.max(1, rect.height - 52);
+      const frac = Math.min(1, Math.max(0, (clientY - rect.top - 26) / usable));
+      const y = Math.round(frac * usable);
+      thumb.style.transform = `translate3d(0, ${y}px, 0)`;
+
+      const bShort = frozenBlock.dataset.bookShort || '';
+      const cIdx = Number(frozenBlock.dataset.chIdx) || 0;
+      const vCount = frozenVerses.length || 1;
+      const targetIdx = Math.min(vCount - 1, Math.max(0, Math.round(frac * (vCount - 1))));
+      const targetVerse = frozenVerses[targetIdx];
+      if (targetVerse) {
+        scroller.scrollTop = Math.max(0, frozenBlock.offsetTop + targetVerse.offsetTop - 76);
+      }
+      if (pill) {
+        pill.textContent = `${bShort} ${cIdx + 1}:${targetIdx + 1}`;
+        pill.style.transform = `translate3d(0, ${Math.max(0, y + 6)}px, 0)`;
+      }
+      const bar = $('read-progress-fill');
+      if (bar) bar.style.width = `${(frac * 100).toFixed(1)}%`;
+    };
+
+    track.addEventListener('pointerdown', (e) => {
+      frozenBlock = getActiveChapterBlock();
+      if (!frozenBlock) return;
+      frozenVerses = Array.from(frozenBlock.querySelectorAll('.verse-item'));
+      scrubberDragging = true;
+      scrubber.classList.add('is-dragging');
+      scrubber.classList.remove('is-peeking');
+      track.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      applyDragAt(e.clientY);
+    });
+
+    track.addEventListener('pointermove', (e) => {
+      if (!scrubberDragging) return;
+      e.preventDefault();
+      applyDragAt(e.clientY);
+    });
+
+    const endDrag = (e) => {
+      if (!scrubberDragging) return;
+      scrubberDragging = false;
+      scrubber.classList.remove('is-dragging');
+      try { track.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+      frozenBlock = null;
+      frozenVerses = [];
+      syncReaderScrollState(false);
+    };
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
   }
 
   function openLocation(bookNr, chIdx, verseIdx = null) {
@@ -1883,7 +2208,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v7');
+          const cache = await caches.open('synodal-bible-pwa-v8');
           await cache.put(f, res.clone());
         }
         done++;
@@ -1921,9 +2246,15 @@
       else speakNextVerse();
     });
     $('btn-tts-stop').addEventListener('click', stopTts);
-    $('reader-scroll').addEventListener('scroll', updateReadProgress, { passive: true });
-    $('btn-prev-chapter').addEventListener('click', () => stepChapter(-1));
-    $('btn-next-chapter').addEventListener('click', () => stepChapter(1));
+    $('reader-scroll').addEventListener('scroll', () => {
+      if (scrollRafPending) return;
+      scrollRafPending = true;
+      requestAnimationFrame(() => {
+        scrollRafPending = false;
+        syncReaderScrollState(true);
+      });
+    }, { passive: true });
+    initReaderScrubber();
 
     $('btn-parallel-toggle').addEventListener('click', async () => {
       state.parallelMode = !state.parallelMode;

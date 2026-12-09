@@ -202,7 +202,8 @@ html[data-aurora="on"] .aurora-backdrop { opacity: 1; }
 .app-shell.is-immersive .top-bar,
 .app-shell.is-immersive .bottom-nav,
 .app-shell.is-immersive .ios-banner,
-.app-shell.is-immersive .tts-mini-bar {
+.app-shell.is-immersive .tts-mini-bar,
+.app-shell.is-immersive .reader-scrubber {
   display: none;
 }
 
@@ -223,7 +224,7 @@ html[data-aurora="on"] .aurora-backdrop { opacity: 1; }
   box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
 }
 
-/* Floating Top Bar (overlaid so scrolling Bible text blurs beneath glass) */
+/* Floating Liquid Glass Top Bar (Android-style floating capsules) */
 .top-bar {
   position: absolute;
   top: 0;
@@ -234,62 +235,104 @@ html[data-aurora="on"] .aurora-backdrop { opacity: 1; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(8px + env(safe-area-inset-top)) 14px 9px;
-  border-bottom: 1px solid var(--border);
+  padding: calc(10px + env(safe-area-inset-top)) 12px 12px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg-top) 0%, rgba(0, 0, 0, 0) 100%);
 }
+.top-bar > * { pointer-events: auto; }
 .read-progress-track {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  top: env(safe-area-inset-top);
   height: 2px;
   background: transparent;
   overflow: hidden;
+  pointer-events: none;
 }
 .read-progress-fill {
   height: 100%;
   width: 0%;
   background: var(--accent);
-  opacity: 0.65;
+  opacity: 0.7;
   transition: width 0.1s linear;
 }
 
-.top-title-btn {
-  display: inline-flex;
+.top-left-group {
+  display: flex;
   align-items: center;
   gap: 6px;
-  background: transparent;
-  border: 0;
+  min-width: 0;
+  flex: 1;
+}
+.top-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
   color: var(--text-primary);
-  font-size: 16.5px;
-  font-weight: 700;
-  padding: 6px 6px;
-  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
   min-width: 0;
+  transition: transform 0.12s ease, background-color 0.15s ease;
 }
-.top-title-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.top-title-btn .chev { width: 17px; height: 17px; color: var(--accent); flex-shrink: 0; }
+.top-capsule:active { transform: scale(0.96); }
+.top-capsule span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-capsule .chev { width: 15px; height: 15px; color: var(--text-secondary); flex-shrink: 0; }
+.trans-capsule {
+  padding: 0 10px;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.trans-capsule .trans-ico { width: 14px; height: 14px; color: var(--accent); flex-shrink: 0; opacity: 0.9; }
 
-.top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
-.pill-btn {
+.top-tools-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tool-seg-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
+  height: 30px;
+  min-width: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: var(--text-primary);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
-.pill-btn svg { width: 18px; height: 18px; fill: currentColor; }
-.pill-btn.is-active { border-color: var(--accent); color: var(--accent); background: var(--pill-active); }
+.tool-seg-btn + .tool-seg-btn { position: relative; }
+.tool-seg-btn + .tool-seg-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 1px;
+  background: var(--border);
+  opacity: 0.7;
+}
+.tool-seg-btn svg { width: 17px; height: 17px; fill: currentColor; }
+.tool-seg-btn:active { background: var(--accent-soft); }
+.tool-seg-btn.is-active { background: var(--pill-active); color: var(--accent); }
+.tool-seg-btn.is-active::before { opacity: 0; }
 
 /* iOS Install Banner */
 .ios-banner {
@@ -320,7 +363,75 @@ html[data-aurora="on"] .aurora-backdrop { opacity: 1; }
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: calc(64px + env(safe-area-inset-top)) var(--reader-pad-x) calc(96px + env(safe-area-inset-bottom));
+  padding: calc(64px + env(safe-area-inset-top)) calc(var(--reader-pad-x) + 12px) calc(104px + env(safe-area-inset-bottom)) var(--reader-pad-x);
+  scrollbar-width: none;
+}
+.reader-scroll::-webkit-scrollbar { display: none; }
+
+/* Continuous Chapter Block & Divider */
+.chapter-block { position: relative; }
+.chapter-block + .chapter-block {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border);
+}
+
+/* Android-style Vertical Quick-Scroll Stick + Location Pill */
+.reader-scrubber {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top));
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  right: 3px;
+  width: 28px;
+  z-index: 9;
+  pointer-events: none;
+}
+.scrubber-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.scrubber-thumb {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  width: 7px;
+  height: 52px;
+  border-radius: 7px;
+  background: var(--surface-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  transition: width 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  will-change: transform;
+}
+.reader-scrubber.is-dragging .scrubber-thumb {
+  width: 13px;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.scrubber-pill {
+  position: absolute;
+  right: 30px;
+  top: 0;
+  padding: 6px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--border-start);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(8px, 0, 0) scale(0.95);
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.reader-scrubber.is-dragging .scrubber-pill,
+.reader-scrubber.is-peeking .scrubber-pill {
+  opacity: 1;
 }
 .panel-scroll {
   height: 100%;
