@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <div class="aurora-backdrop" aria-hidden="true">
@@ -58,23 +58,22 @@
       </div>
     </header>
 
-    <!-- iOS Install Banner (Safari browser only, hidden in standalone) -->
-    <div class="ios-banner glass-card" id="ios-banner" hidden>
-      <div class="ios-banner-text">
-        <strong>Установите на iPhone</strong>
-        <span>«Поделиться» → «На экран „Домой“» — откроется во весь экран и работает офлайн.</span>
-      </div>
-      <div class="ios-banner-actions">
-        <button type="button" class="chip-btn" id="btn-ios-how">Как?</button>
-        <button type="button" class="icon-close-btn" id="btn-ios-dismiss" aria-label="Скрыть">✕</button>
-      </div>
-    </div>
-
     <!-- Main Viewports -->
     <main class="main-stage">
       <!-- TAB 1: READER -->
       <section class="tab-panel is-active" id="tab-reader" aria-label="Чтение Библии">
         <div class="reader-scroll" id="reader-scroll">
+          <!-- iOS Install Banner (Safari browser only, hidden in standalone) -->
+          <div class="ios-banner glass-card" id="ios-banner" hidden>
+            <div class="ios-banner-text">
+              <strong>Установите на iPhone</strong>
+              <span>«Поделиться» → «На экран „Домой“» — откроется во весь экран и работает офлайн.</span>
+            </div>
+            <div class="ios-banner-actions">
+              <button type="button" class="chip-btn" id="btn-ios-how">Как?</button>
+              <button type="button" class="icon-close-btn" id="btn-ios-dismiss" aria-label="Скрыть">✕</button>
+            </div>
+          </div>
           <div class="parallel-bar glass-card" id="parallel-bar" hidden>
             <div class="parallel-bar-row">
               <span class="parallel-label">Параллельно:</span>
@@ -347,6 +346,8 @@
                   </div>
                   <input type="checkbox" id="chk-song-chords" checked>
                 </label>
+                <div class="sub-label">Цвет аккордов</div>
+                <div class="font-row" id="chord-color-row"></div>
                 <div class="range-row" style="margin-top:10px">
                   <div class="range-head"><span>Скорость озвучки глав</span><strong id="lbl-tts-rate">1.0×</strong></div>
                   <input type="range" id="rng-tts-rate" min="0.7" max="1.5" step="0.05" value="1.0">
@@ -404,7 +405,7 @@
   </div>
 
   <!-- MODAL 0b: Quick Aa Reader Typography Sheet -->
-  <dialog class="sheet-dialog" id="dlg-quick-aa" closedby="any" aria-labelledby="dlg-aa-title">
+  <dialog class="sheet-dialog" id="dlg-quick-aa" closedby="any" tabindex="-1" aria-labelledby="dlg-aa-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h1 id="dlg-aa-title">Вид текста</h1>
@@ -422,7 +423,7 @@
   </dialog>
 
   <!-- MODAL 0: Sliding Liquid Glass Menu Panel -->
-  <dialog class="sheet-dialog glass-menu-sheet" id="dlg-menu" closedby="any" aria-labelledby="dlg-menu-title">
+  <dialog class="sheet-dialog glass-menu-sheet" id="dlg-menu" closedby="any" tabindex="-1" aria-labelledby="dlg-menu-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h1 id="dlg-menu-title">Меню</h1>
@@ -432,7 +433,7 @@
   </dialog>
 
   <!-- MODAL 1: Translation Picker -->
-  <dialog class="sheet-dialog" id="dlg-translation" closedby="any" aria-labelledby="dlg-trans-title">
+  <dialog class="sheet-dialog" id="dlg-translation" closedby="any" tabindex="-1" aria-labelledby="dlg-trans-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h1 id="dlg-trans-title">Перевод Библии</h1>
@@ -442,7 +443,7 @@
   </dialog>
 
   <!-- MODAL 2: Verse Actions, Cross-References, 4-Translation Comparison & Quote Card -->
-  <dialog class="sheet-dialog" id="dlg-verse" closedby="any" aria-labelledby="dlg-verse-title">
+  <dialog class="sheet-dialog" id="dlg-verse" closedby="any" tabindex="-1" aria-labelledby="dlg-verse-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h1 id="dlg-verse-title">Бытие 1:1</h1>
@@ -474,15 +475,15 @@
   </dialog>
 
   <!-- MODAL 3: Fullscreen Song Viewer -->
-  <dialog class="full-dialog" id="dlg-song" closedby="any" aria-labelledby="dlg-song-title">
+  <dialog class="full-dialog" id="dlg-song" closedby="any" tabindex="-1" aria-labelledby="dlg-song-title">
     <div class="song-modal-wrap">
       <header class="song-top-bar glass-bar">
-        <form method="dialog"><button type="submit" class="pill-btn" aria-label="Назад к песням">←</button></form>
+        <form method="dialog"><button type="submit" class="song-icon-btn glass-bar" aria-label="Назад к песням">←</button></form>
         <div class="song-head-titles">
           <h1 id="dlg-song-title">Песня</h1>
           <span id="dlg-song-num">№ 1</span>
         </div>
-        <button type="button" class="pill-btn" id="btn-song-fav" aria-label="В избранное">♡</button>
+        <button type="button" class="song-icon-btn glass-bar" id="btn-song-fav" aria-label="В избранное">♡</button>
       </header>
       <div class="song-controls-bar">
         <button type="button" class="chip-btn is-selected" id="btn-song-chords">Аккорды</button>
@@ -504,7 +505,7 @@
   </dialog>
 
   <!-- MODAL 4: Add Custom Song -->
-  <dialog class="sheet-dialog" id="dlg-add-song" closedby="any" aria-labelledby="dlg-add-song-title">
+  <dialog class="sheet-dialog" id="dlg-add-song" closedby="any" tabindex="-1" aria-labelledby="dlg-add-song-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h1 id="dlg-add-song-title">Добавить свою песню</h1>
@@ -526,7 +527,7 @@
   </dialog>
 
   <!-- MODAL 5: iOS Install Help -->
-  <dialog class="sheet-dialog" id="dlg-ios-help" closedby="any" aria-labelledby="dlg-ios-title">
+  <dialog class="sheet-dialog" id="dlg-ios-help" closedby="any" tabindex="-1" aria-labelledby="dlg-ios-title">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h1 id="dlg-ios-title">Как установить на iPhone</h1>
@@ -542,7 +543,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="themes.js?v=9" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <script src="themes.js?v=10" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>

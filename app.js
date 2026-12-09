@@ -140,6 +140,7 @@
     immersiveDoubleTap: true,
     swipeChapters: true,
     showChords: true,
+    chordColor: 'BLUE',
     ttsRate: 1.0,
     songScrollSpeed: 1.0,
     songFontSize: 16,
@@ -228,6 +229,7 @@
     out.immersiveDoubleTap = safe.immersiveDoubleTap !== false;
     out.swipeChapters = safe.swipeChapters !== false;
     out.showChords = safe.showChords !== false;
+    if (['BLUE', 'GOLD', 'EMERALD', 'CORAL', 'ACCENT'].includes(safe.chordColor)) out.chordColor = safe.chordColor;
     if (typeof safe.ttsRate === 'number') out.ttsRate = Math.min(1.5, Math.max(0.7, safe.ttsRate));
     if (typeof safe.songScrollSpeed === 'number') out.songScrollSpeed = Math.min(2.5, Math.max(0.5, safe.songScrollSpeed));
     if (typeof safe.songFontSize === 'number') out.songFontSize = Math.min(24, Math.max(13, Math.round(safe.songFontSize)));
@@ -314,8 +316,17 @@
     return svg;
   }
 
-  // Safari <dialog closedby="any"> fallback + Universal Swipe-Down-to-Dismiss from ANYWHERE on all sheets
+  // Safari <dialog closedby="any"> fallback + Focus fix + Universal Swipe-Down-to-Dismiss + Song Edge Swipe
   function initDialogFallbacks() {
+    if (!HTMLDialogElement.prototype._v10FocusWrapped) {
+      const origShowModal = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function showModalClean() {
+        origShowModal.call(this);
+        this.focus({ preventScroll: true });
+      };
+      HTMLDialogElement.prototype._v10FocusWrapped = true;
+    }
+
     const findScrollableParent = (node, boundary) => {
       let cur = node;
       while (cur && cur !== boundary) {
@@ -410,6 +421,70 @@
         dlg.addEventListener('touchend', finishSwipe, { passive: true });
         dlg.addEventListener('touchcancel', finishSwipe, { passive: true });
       }
+
+      if (dlg.id === 'dlg-song') {
+        let edgeStartX = 0;
+        let edgeStartY = 0;
+        let edgeDragging = false;
+        let edgeBlocked = false;
+        let lastDx = 0;
+        let lastDy = 0;
+
+        dlg.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          edgeStartX = t.clientX;
+          edgeStartY = t.clientY;
+          edgeDragging = false;
+          edgeBlocked = edgeStartX >= 36;
+          lastDx = 0;
+          lastDy = 0;
+        }, { passive: true });
+
+        dlg.addEventListener('touchmove', (e) => {
+          if (e.touches.length !== 1 || edgeBlocked) return;
+          const t = e.touches[0];
+          const dx = t.clientX - edgeStartX;
+          const dy = t.clientY - edgeStartY;
+          lastDx = dx;
+          lastDy = dy;
+
+          if (!edgeDragging) {
+            if (Math.abs(dy) > 20 && Math.abs(dy) > Math.abs(dx)) {
+              edgeBlocked = true;
+              return;
+            }
+            if (dx > 10 && Math.abs(dy) < 60) {
+              edgeDragging = true;
+              dlg.style.transition = 'none';
+            }
+          }
+
+          if (edgeDragging) {
+            e.preventDefault();
+            dlg.style.transform = `translate3d(${Math.max(0, dx)}px, 0, 0)`;
+          }
+        }, { passive: false });
+
+        const finishEdgeSwipe = () => {
+          if (!edgeDragging) return;
+          edgeDragging = false;
+          if (lastDx > 75 && Math.abs(lastDy) < 60) {
+            dlg.style.transition = 'transform 0.18s ease-out';
+            dlg.style.transform = 'translate3d(100%, 0, 0)';
+            setTimeout(() => { if (dlg.open) dlg.close(); }, 175);
+          } else {
+            dlg.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+            dlg.style.transform = 'translate3d(0, 0, 0)';
+            setTimeout(() => { dlg.style.transition = ''; dlg.style.transform = ''; }, 210);
+          }
+          lastDx = 0;
+          lastDy = 0;
+        };
+
+        dlg.addEventListener('touchend', finishEdgeSwipe, { passive: true });
+        dlg.addEventListener('touchcancel', finishEdgeSwipe, { passive: true });
+      }
     }
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       const outside = (e, dialog) => {
@@ -492,6 +567,15 @@
     root.style.setProperty('--accent-soft', hexToRgba(accent.startsWith('#') ? accent : '#ffffff', isDark ? 0.14 : 0.12));
     root.style.setProperty('--pill-active', hexToRgba(accent.startsWith('#') ? accent : '#ffffff', isDark ? 0.16 : 0.14));
 
+    const chordPalette = {
+      BLUE: isDark ? '#58a6ff' : '#1d4ed8',
+      GOLD: isDark ? '#f5c451' : '#b45309',
+      EMERALD: isDark ? '#34d399' : '#047857',
+      CORAL: isDark ? '#fb7185' : '#be123c',
+      ACCENT: accent
+    };
+    root.style.setProperty('--chord-color', chordPalette[state.chordColor] || chordPalette.BLUE);
+
     const metaTheme = $('meta-theme-color');
     if (metaTheme) metaTheme.setAttribute('content', bgTop.startsWith('#') ? bgTop : '#000000');
 
@@ -544,6 +628,13 @@
     $('lbl-song-speed').textContent = `${state.songScrollSpeed.toFixed(1)}×`;
 
     updateChordButtons();
+    renderChipRow('chord-color-row', [
+      { id: 'BLUE', title: 'Синий' },
+      { id: 'GOLD', title: 'Золотой' },
+      { id: 'EMERALD', title: 'Изумруд' },
+      { id: 'CORAL', title: 'Коралл' },
+      { id: 'ACCENT', title: 'Акцент' }
+    ], state.chordColor, (id) => { state.chordColor = id; saveState(); applyAppearance(); });
     renderSettingsHub();
     renderDesignOptions();
     renderTypographyOptions();
@@ -594,6 +685,53 @@
     }
   }
 
+  const SETTINGS_HUB_ICONS = {
+    DESIGN: [
+      { d: 'M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.7 1.8-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.6-4-8.4-9-8.4z' },
+      { d: 'M7.5 11.5h.01M10.5 7.5h.01M14.5 7.5h.01M16.5 11.5h.01', sw: '2.4' }
+    ],
+    TYPOGRAPHY: [
+      { d: 'M4 7V5h16v2M12 5v14M9 19h6' }
+    ],
+    READER_BEHAVIOR: [
+      { d: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' },
+      { d: 'M9 17h6' }
+    ],
+    AUDIO_AND_SONGS: [
+      { d: 'M9 18V6l11-2v12' },
+      { d: 'M6 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0zM17 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0z' }
+    ],
+    NAVIGATION: [
+      { d: 'M4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5z' },
+      { d: 'M3 15h18' }
+    ],
+    DATA_AND_ABOUT: [
+      { d: 'M12 3v11M8 10l4 4 4-4' },
+      { d: 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2' }
+    ]
+  };
+
+  function makeSettingsHubIcon(catId) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
+    svg.setAttribute('aria-hidden', 'true');
+    const paths = SETTINGS_HUB_ICONS[catId] || SETTINGS_HUB_ICONS.DESIGN;
+    for (const p of paths) {
+      const el = document.createElementNS(ns, 'path');
+      el.setAttribute('d', p.d);
+      el.setAttribute('fill', 'none');
+      el.setAttribute('stroke', 'currentColor');
+      el.setAttribute('stroke-width', p.sw || '1.85');
+      el.setAttribute('stroke-linecap', 'round');
+      el.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(el);
+    }
+    return svg;
+  }
+
   // Settings Hub (6 panels + scroll position preserved!)
   function renderSettingsHub() {
     const hub = $('settings-hub');
@@ -622,6 +760,10 @@
     for (const cat of SETTINGS_CATEGORIES) {
       const row = document.createElement('div');
       row.className = 'glass-card hub-row';
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'hub-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.appendChild(makeSettingsHubIcon(cat.id));
       const left = document.createElement('div');
       left.className = 'hub-row-left';
       const t = document.createElement('div');
@@ -634,7 +776,11 @@
       const b = document.createElement('span');
       b.className = 'hub-badge';
       b.textContent = badges[cat.id] || '';
-      row.append(left, b);
+      const chev = document.createElement('span');
+      chev.className = 'hub-chev';
+      chev.setAttribute('aria-hidden', 'true');
+      chev.textContent = '›';
+      row.append(iconWrap, left, b, chev);
       row.addEventListener('click', () => {
         settingsHubScrollTop = $('menu-scroll').scrollTop;
         activeSettingsPanel = cat.id;
@@ -889,6 +1035,7 @@
   }
 
   // Continuous Seamless Chapter Stream + Android-Style Vertical Quick-Scroll Stick
+  const MAX_LOADED_CHAPTERS = 5;
   let loadedChapters = [];
   let scrubberDragging = false;
   let scrubberPeekTimer = null;
@@ -1013,6 +1160,7 @@
   }
 
   function appendNextChapterIfNeeded() {
+    const scroller = $('reader-scroll');
     const list = $('verses-list');
     if (!loadedChapters.length) return false;
     const last = loadedChapters[loadedChapters.length - 1];
@@ -1022,6 +1170,14 @@
     if (!block) return false;
     list.appendChild(block);
     loadedChapters.push(next);
+    while (loadedChapters.length > MAX_LOADED_CHAPTERS && list.firstElementChild) {
+      const oldHeight = scroller.scrollHeight;
+      const oldTop = scroller.scrollTop;
+      list.firstElementChild.remove();
+      loadedChapters.shift();
+      const removed = oldHeight - scroller.scrollHeight;
+      if (removed > 0) scroller.scrollTop = Math.max(0, oldTop - removed);
+    }
     return true;
   }
 
@@ -1040,6 +1196,10 @@
     loadedChapters.unshift(prev);
     const added = scroller.scrollHeight - oldHeight;
     if (added > 0) scroller.scrollTop = oldTop + added;
+    while (loadedChapters.length > MAX_LOADED_CHAPTERS && list.lastElementChild) {
+      list.lastElementChild.remove();
+      loadedChapters.pop();
+    }
     return true;
   }
 
@@ -1328,6 +1488,20 @@
     $('dlg-translation').showModal();
   }
 
+  function syncHighlightDots(activeColor) {
+    const val = activeColor || '';
+    for (const dot of document.querySelectorAll('#dlg-hl-dots .hl-dot')) {
+      const hl = dot.dataset.hl || '';
+      const selected = hl === val;
+      dot.classList.toggle('is-selected', selected);
+      if (dot.classList.contains('hl-none')) {
+        dot.textContent = '✕';
+      } else {
+        dot.textContent = selected ? '✓' : '';
+      }
+    }
+  }
+
   // Verse Action Dialog + Cross-Refs + 4-Translation Comparison + Quote Card PNG
   function openVerseDialog(book, chIdx, vIdx, rawText) {
     const key = verseKey(book.nr, chIdx, vIdx);
@@ -1340,6 +1514,7 @@
     $('dlg-verse-note').value = state.notes[key]?.note || '';
     $('dlg-verse-extra').hidden = true;
     $('dlg-verse-extra').replaceChildren();
+    syncHighlightDots(state.highlights[key] || '');
     $('btn-verse-bookmark').classList.toggle('is-selected', Boolean(state.bookmarks[key]));
     $('btn-verse-bookmark').textContent = state.bookmarks[key] ? 'Убрать закладку' : 'В закладки';
     $('dlg-verse').showModal();
@@ -1804,50 +1979,18 @@
     return '';
   }
 
-  function renderSongsList() {
-    const q = $('song-search-input').value.trim().toLowerCase().replace(/ё/g, 'е');
-    $('btn-clear-song-search').hidden = !q;
+  const SONGS_CHUNK_SIZE = 70;
+  let filteredSongsPool = [];
+  let renderedSongsCount = 0;
 
-    const favSet = new Set(state.favSongs);
-    $('btn-songs-all').textContent = `Все (${songs.length})`;
-    $('btn-songs-fav').textContent = `Избранное (${favSet.size})`;
-    $('btn-songs-my').textContent = `Мои (${state.customSongs.length})`;
-    $('btn-add-my-song').hidden = songFilterMode !== 'my';
-
-    let pool = songFilterMode === 'my'
-      ? state.customSongs.map((s, idx) => ({ number: idx + 1, title: s.title, lyrics: s.lyrics, isCustom: true, id: s.id }))
-      : songFilterMode === 'fav'
-        ? songs.filter((s) => favSet.has(s.number))
-        : songs;
-
-    if (q) {
-      const numQ = q.replace(/^[№#]\s*/, '');
-      pool = pool.filter((s) => {
-        if (!s.isCustom && /^\d+$/.test(numQ) && String(s.number).startsWith(numQ)) return true;
-        if ((s.title || '').toLowerCase().replace(/ё/g, 'е').includes(q)) return true;
-        if (q.length >= 3) return stripChords(s.lyrics || '').toLowerCase().replace(/ё/g, 'е').includes(q);
-        return false;
-      });
-    }
-
+  function appendSongsChunk(count = SONGS_CHUNK_SIZE) {
     const container = $('songs-list');
+    if (!container || renderedSongsCount >= filteredSongsPool.length) return;
+    const favSet = new Set(state.favSongs);
+    const end = Math.min(filteredSongsPool.length, renderedSongsCount + count);
     const frag = document.createDocumentFragment();
-    const limit = q ? 200 : pool.length;
-
-    if (!pool.length) {
-      const empty = document.createElement('p');
-      empty.className = 'muted-hint';
-      empty.textContent = songFilterMode === 'my'
-        ? 'Нажмите «+ Добавить», чтобы создать свою песню или загрузить .txt.'
-        : songFilterMode === 'fav'
-          ? 'Нажмите на сердечко рядом с песней или внутри неё — она появится здесь.'
-          : 'По этому запросу песен не найдено.';
-      container.replaceChildren(empty);
-      return;
-    }
-
-    for (let i = 0; i < Math.min(pool.length, limit); i++) {
-      const s = pool[i];
+    for (let i = renderedSongsCount; i < end; i++) {
+      const s = filteredSongsPool[i];
       const row = document.createElement('div');
       row.className = 'song-row' + (i >= 20 ? ' deferred' : '');
 
@@ -1894,7 +2037,54 @@
       row.addEventListener('click', () => openSongModal(s));
       frag.appendChild(row);
     }
-    container.replaceChildren(frag);
+    container.appendChild(frag);
+    renderedSongsCount = end;
+  }
+
+  function renderSongsList() {
+    const q = $('song-search-input').value.trim().toLowerCase().replace(/ё/g, 'е');
+    $('btn-clear-song-search').hidden = !q;
+
+    const favSet = new Set(state.favSongs);
+    $('btn-songs-all').textContent = `Все (${songs.length})`;
+    $('btn-songs-fav').textContent = `Избранное (${favSet.size})`;
+    $('btn-songs-my').textContent = `Мои (${state.customSongs.length})`;
+    $('btn-add-my-song').hidden = songFilterMode !== 'my';
+
+    let pool = songFilterMode === 'my'
+      ? state.customSongs.map((s, idx) => ({ number: idx + 1, title: s.title, lyrics: s.lyrics, isCustom: true, id: s.id }))
+      : songFilterMode === 'fav'
+        ? songs.filter((s) => favSet.has(s.number))
+        : songs;
+
+    if (q) {
+      const numQ = q.replace(/^[№#]\s*/, '');
+      pool = pool.filter((s) => {
+        if (!s.isCustom && /^\d+$/.test(numQ) && String(s.number).startsWith(numQ)) return true;
+        if ((s.title || '').toLowerCase().replace(/ё/g, 'е').includes(q)) return true;
+        if (q.length >= 3) return stripChords(s.lyrics || '').toLowerCase().replace(/ё/g, 'е').includes(q);
+        return false;
+      });
+    }
+
+    const container = $('songs-list');
+    filteredSongsPool = q ? pool.slice(0, 200) : pool;
+    renderedSongsCount = 0;
+
+    if (!filteredSongsPool.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted-hint';
+      empty.textContent = songFilterMode === 'my'
+        ? 'Нажмите «+ Добавить», чтобы создать свою песню или загрузить .txt.'
+        : songFilterMode === 'fav'
+          ? 'Нажмите на сердечко рядом с песней или внутри неё — она появится здесь.'
+          : 'По этому запросу песен не найдено.';
+      container.replaceChildren(empty);
+      return;
+    }
+
+    container.replaceChildren();
+    appendSongsChunk(SONGS_CHUNK_SIZE);
   }
 
   function toggleFavSong(num) {
@@ -1914,6 +2104,7 @@
     const isFav = state.favSongs.includes(activeSong.number);
     $('btn-song-fav').textContent = isFav ? '♥' : '♡';
     $('btn-song-fav').classList.toggle('is-active', isFav);
+    $('btn-song-fav').classList.toggle('is-fav', isFav);
   }
 
   function renderSongLyrics() {
@@ -2227,7 +2418,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v9');
+          const cache = await caches.open('synodal-bible-pwa-v10');
           await cache.put(f, res.clone());
         }
         done++;
@@ -2321,6 +2512,14 @@
     });
 
     // Songs
+    const explorerScroll = $('explorer-scroll');
+    if (explorerScroll) {
+      explorerScroll.addEventListener('scroll', () => {
+        if (renderedSongsCount < filteredSongsPool.length && explorerScroll.scrollTop + explorerScroll.clientHeight >= explorerScroll.scrollHeight - 240) {
+          appendSongsChunk(SONGS_CHUNK_SIZE);
+        }
+      }, { passive: true });
+    }
     $('song-search-input').addEventListener('input', renderSongsList);
     $('btn-clear-song-search').addEventListener('click', () => { $('song-search-input').value = ''; renderSongsList(); });
     for (const [id, mode] of [['btn-songs-all', 'all'], ['btn-songs-fav', 'fav'], ['btn-songs-my', 'my']]) {
@@ -2398,6 +2597,7 @@
         const color = dot.dataset.hl;
         if (color) state.highlights[activeVerseCtx.key] = color;
         else delete state.highlights[activeVerseCtx.key];
+        syncHighlightDots(color || '');
         saveState();
         renderChapter(null, $('reader-scroll').scrollTop);
         showToast(color ? 'Стих выделен' : 'Выделение снято');
