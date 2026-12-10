@@ -14,15 +14,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13"> <!-- avoid-ai-design-ignore: K7 (:focus-visible defined in styles.css) -->
 </head>
 <body>
-  <div class="aurora-backdrop" aria-hidden="true">
-    <span class="aurora-blob blob-1"></span>
-    <span class="aurora-blob blob-2"></span>
-    <span class="aurora-blob blob-3"></span>
-    <span class="aurora-blob blob-4"></span>
-  </div>
+  <div class="aurora-backdrop" aria-hidden="true"></div>
 
   <div class="app-layout" id="app-layout">
     <!-- iPad Persistent Sidebar (visible on >= 820px) -->
@@ -101,7 +96,9 @@
         <!-- Floating TTS Mini-Player Bar -->
         <div class="tts-mini-bar glass-bar" id="tts-mini-bar" hidden>
           <button type="button" class="tts-ctrl" id="btn-tts-prev" aria-label="Предыдущий стих">‹</button>
-          <button type="button" class="tts-ctrl tts-play" id="btn-tts-pause" aria-label="Пауза">⏸</button>
+          <button type="button" class="tts-ctrl tts-play" id="btn-tts-pause" aria-label="Пауза">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>
+          </button>
           <button type="button" class="tts-ctrl" id="btn-tts-next" aria-label="Следующий стих">›</button>
           <span class="tts-mini-label" id="tts-mini-label">Озвучка...</span>
           <button type="button" class="icon-close-btn" id="btn-tts-stop" aria-label="Остановить">✕</button>
@@ -522,7 +519,10 @@
           <span id="lbl-transpose">0</span>
           <button type="button" id="btn-tr-plus" aria-label="Выше на полтона">+</button>
         </div>
-        <button type="button" class="chip-btn" id="btn-song-autoscroll">▶ Авто</button>
+        <button type="button" class="chip-btn chip-with-ico" id="btn-song-autoscroll">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+          <span>Авто</span>
+        </button>
         <div class="transpose-pill">
           <button type="button" id="btn-sfont-minus" aria-label="Меньше">A−</button>
           <button type="button" id="btn-sfont-plus" aria-label="Больше">A+</button>
@@ -573,7 +573,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="themes.js?v=12" defer></script>
-  <script src="app.js?v=12" defer></script>
+  <script src="themes.js?v=13" defer></script>
+  <script src="app.js?v=13" defer></script>
 </body>
 </html>

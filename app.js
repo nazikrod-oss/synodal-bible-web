@@ -571,7 +571,7 @@
     const chordPalette = {
       BLUE: isDark ? '#58a6ff' : '#1d4ed8',
       GOLD: isDark ? '#f5c451' : '#b45309',
-      EMERALD: isDark ? '#34d399' : '#047857',
+      EMERALD: isDark ? '#4ea87c' : '#1f6f4a',
       CORAL: isDark ? '#fb7185' : '#be123c',
       ACCENT: accent
     };
@@ -733,6 +733,53 @@
     return svg;
   }
 
+  function makeMiniSvg(kind) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    if (kind === 'play') {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M8 5.5v13l11-6.5-11-6.5Z');
+      p.setAttribute('fill', 'currentColor');
+      svg.appendChild(p);
+    } else if (kind === 'pause') {
+      for (const x of ['6.5', '13.5']) {
+        const r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', x);
+        r.setAttribute('y', '5');
+        r.setAttribute('width', '4');
+        r.setAttribute('height', '14');
+        r.setAttribute('rx', '1');
+        r.setAttribute('fill', 'currentColor');
+        svg.appendChild(r);
+      }
+    } else if (kind === 'bookmark') {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M6.5 3.5h11A1.5 1.5 0 0 1 19 5v15.4a.6.6 0 0 1-.96.48L12 16.2l-6.04 4.68A.6.6 0 0 1 5 20.4V5a1.5 1.5 0 0 1 1.5-1.5Z');
+      p.setAttribute('fill', 'currentColor');
+      svg.appendChild(p);
+    } else if (kind === 'note') {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z');
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', 'currentColor');
+      p.setAttribute('stroke-width', '2');
+      p.setAttribute('stroke-linecap', 'round');
+      p.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(p);
+    } else if (kind === 'heart' || kind === 'heart-filled') {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M12 20.2s-7.5-4.8-9.2-9.2C1.6 7.8 3.7 4.5 7 4.5c2.1 0 3.7 1.2 5 2.8 1.3-1.6 2.9-2.8 5-2.8 3.3 0 5.4 3.3 4.2 6.5-1.7 4.4-9.2 9.2-9.2 9.2Z');
+      p.setAttribute('fill', kind === 'heart-filled' ? 'currentColor' : 'none');
+      p.setAttribute('stroke', 'currentColor');
+      p.setAttribute('stroke-width', '1.85');
+      p.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(p);
+    }
+    return svg;
+  }
+
   // Settings Hub (6 panels + scroll position preserved!)
   function renderSettingsHub() {
     const hub = $('settings-hub');
@@ -760,9 +807,9 @@
     };
     for (const cat of SETTINGS_CATEGORIES) {
       const row = document.createElement('div');
-      row.className = 'glass-card hub-row';
+      row.className = 'hub-row';
       const iconWrap = document.createElement('span');
-      iconWrap.className = `hub-icon hub-tint-${cat.id}`;
+      iconWrap.className = 'hub-icon';
       iconWrap.setAttribute('aria-hidden', 'true');
       iconWrap.appendChild(makeSettingsHubIcon(cat.id));
       const left = document.createElement('div');
@@ -1035,7 +1082,7 @@
     list.replaceChildren(frag);
   }
 
-  // Continuous Seamless Chapter Stream + Android-Style Vertical Quick-Scroll Stick
+  // Continuous Chapter Stream + Android-Style Vertical Quick-Scroll Stick
   const MAX_LOADED_CHAPTERS = 5;
   let loadedChapters = [];
   let scrubberDragging = false;
@@ -1080,7 +1127,7 @@
     head.className = 'reader-chapter-head';
     const kicker = document.createElement('span');
     kicker.className = 'chapter-kicker';
-    kicker.textContent = `ГЛАВА ${chIdx + 1} ИЗ ${book.chapters.length}`;
+    kicker.textContent = `Глава ${chIdx + 1} из ${book.chapters.length}`;
     const h1 = document.createElement('h1');
     h1.textContent = book.name;
     const metaSpan = document.createElement('span');
@@ -1119,7 +1166,8 @@
       if (isBm || noteObj) {
         const badge = document.createElement('span');
         badge.className = 'verse-badges';
-        badge.textContent = `${isBm ? '🔖' : ''}${noteObj ? '📝' : ''}`;
+        if (isBm) badge.appendChild(makeMiniSvg('bookmark'));
+        if (noteObj) badge.appendChild(makeMiniSvg('note'));
         leftCol.appendChild(badge);
       }
 
@@ -1231,7 +1279,7 @@
       list.appendChild(firstBlock);
       loadedChapters.push({ bookNr: book.nr, chIdx: state.chapterIdx });
     }
-    // Pre-append next chapter immediately so reading flows seamlessly without interruption
+    // Pre-append next chapter immediately for continuous reading
     appendNextChapterIfNeeded();
 
     renderParallelBar();
@@ -1666,7 +1714,7 @@
     if (ttsVerseIdx < 0) ttsVerseIdx = 0;
     $('tts-mini-bar').hidden = false;
     $('tts-mini-label').textContent = `${book.name} ${state.chapterIdx + 1}:${ttsVerseIdx + 1}`;
-    $('btn-tts-pause').textContent = ttsPaused ? '▶' : '⏸';
+    $('btn-tts-pause').replaceChildren(makeMiniSvg(ttsPaused ? 'play' : 'pause'));
     for (const el of document.querySelectorAll('.verse-item.is-speaking')) el.classList.remove('is-speaking');
     const row = $('verses-list').querySelector(`[data-vidx="${ttsVerseIdx}"]`);
     if (row) { row.classList.add('is-speaking'); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -1705,7 +1753,7 @@
   function bookSectionColor(nr, isDark) {
     if (nr >= 1 && nr <= 5) return isDark ? '#818cf8' : '#4f46e5';
     if (nr >= 6 && nr <= 17) return isDark ? '#fbbf24' : '#d97706';
-    if (nr >= 18 && nr <= 22) return isDark ? '#34d399' : '#059669';
+    if (nr >= 18 && nr <= 22) return isDark ? '#5ea882' : '#2b7a56';
     if (nr >= 23 && nr <= 27) return isDark ? '#f472b6' : '#db2777';
     if (nr >= 28 && nr <= 39) return isDark ? '#fde047' : '#ca8a04';
     if (nr >= 40 && nr <= 43) return isDark ? '#fb923c' : '#ea580c';
@@ -2030,7 +2078,7 @@
         favBtn.type = 'button';
         const isFav = favSet.has(s.number);
         favBtn.className = 'fav-mini-btn' + (isFav ? ' is-fav' : '');
-        favBtn.textContent = isFav ? '♥' : '♡';
+        favBtn.replaceChildren(makeMiniSvg(isFav ? 'heart-filled' : 'heart'));
         favBtn.setAttribute('aria-label', isFav ? 'Убрать из избранного' : 'В избранное');
         favBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFavSong(s.number); });
         row.appendChild(favBtn);
@@ -2179,17 +2227,23 @@
     $('dlg-song').showModal();
   }
 
+  function setAutoScrollBtn(playing) {
+    const btn = $('btn-song-autoscroll');
+    btn.classList.toggle('is-selected', playing);
+    const lbl = document.createElement('span');
+    lbl.textContent = playing ? 'Пауза' : 'Авто';
+    btn.replaceChildren(makeMiniSvg(playing ? 'pause' : 'play'), lbl);
+  }
+
   function stopAutoScroll() {
     if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
     autoScrollRaf = 0;
-    $('btn-song-autoscroll').classList.remove('is-selected');
-    $('btn-song-autoscroll').textContent = '▶ Авто';
+    setAutoScrollBtn(false);
   }
 
   function toggleAutoScroll() {
     if (autoScrollRaf) { stopAutoScroll(); return; }
-    $('btn-song-autoscroll').classList.add('is-selected');
-    $('btn-song-autoscroll').textContent = '⏸ Пауза';
+    setAutoScrollBtn(true);
     const scroller = $('song-body-scroll');
     autoScrollLastTs = performance.now();
     const step = (ts) => {
@@ -2310,8 +2364,8 @@
     const container = $('saved-list');
     const frag = document.createDocumentFragment();
     const combined = [
-      ...bmList.map((x) => ({ ...x, kind: '🔖 Закладка' })),
-      ...noteList.map((x) => ({ ...x, kind: '📝 Заметка' }))
+      ...bmList.map((x) => ({ ...x, kind: 'Закладка' })),
+      ...noteList.map((x) => ({ ...x, kind: 'Заметка' }))
     ];
     if (!combined.length) {
       const p = document.createElement('p');
@@ -2364,7 +2418,7 @@
         : (activeTab === 'menu' && activeSub === item.id);
       btn.className = 'menu-sheet-item' + (isCur ? ' is-active' : '');
       const icoBadge = document.createElement('span');
-      icoBadge.className = `menu-icon-badge menu-tint-${item.icon}`;
+      icoBadge.className = 'menu-icon-badge';
       icoBadge.setAttribute('aria-hidden', 'true');
       icoBadge.appendChild(makeSvgIcon(item.icon === 'daily' ? 'daily' : item.icon));
       btn.appendChild(icoBadge);
@@ -2423,7 +2477,7 @@
       for (const f of files) {
         const res = await fetch(f);
         if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v12');
+          const cache = await caches.open('synodal-bible-pwa-v13');
           await cache.put(f, res.clone());
         }
         done++;
@@ -2457,7 +2511,7 @@
     $('btn-tts-pause').addEventListener('click', () => {
       if (!ttsActive) return;
       ttsPaused = !ttsPaused;
-      if (ttsPaused) { window.speechSynthesis.cancel(); $('btn-tts-pause').textContent = '▶'; }
+      if (ttsPaused) { window.speechSynthesis.cancel(); $('btn-tts-pause').replaceChildren(makeMiniSvg('play')); }
       else speakNextVerse();
     });
     $('btn-tts-stop').addEventListener('click', stopTts);
