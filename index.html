@@ -14,7 +14,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=14"> <!-- avoid-ai-design-ignore: K7 (:focus-visible defined in styles.css) -->
+  <link rel="stylesheet" href="styles.css?v=15"> <!-- avoid-ai-design-ignore: K7 (:focus-visible defined in styles.css) -->
+  <link rel="stylesheet" href="study.css">
+  <script src="study.js" defer></script>
 </head>
 <body>
   <div class="aurora-backdrop" aria-hidden="true"></div>
@@ -377,6 +379,7 @@
                 <h2>Офлайн-доступ и резервная копия</h2>
                 <p class="card-desc" id="offline-status-text">Синодальный перевод, шрифты и 1024 песни кэшируются автоматически. Можно скачать и остальные переводы + перекрёстные ссылки.</p>
                 <div class="settings-btn-row">
+                  <button type="button" class="chip-btn" id="btn-undo-import">Отменить импорт копии</button>
                   <button type="button" class="primary-btn" id="btn-cache-all">Скачать всё офлайн (4 перевода + ссылки)</button>
                 </div>
                 <div class="settings-btn-row">
@@ -573,7 +576,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="themes.js?v=14" defer></script>
-  <script src="app.js?v=14" defer></script>
+  <script src="themes.js?v=15" defer></script>
+  <script src="app.js?v=15" defer></script>
 </body>
 </html>

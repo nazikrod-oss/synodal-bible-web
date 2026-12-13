@@ -624,6 +624,11 @@ html[data-aurora="on"] .aurora-backdrop {
 .verse-item.hl-green { background: rgba(107, 158, 120, 0.22); }
 .verse-item.hl-rose { background: rgba(201, 74, 90, 0.20); }
 .verse-item.is-speaking { outline: 1.5px solid var(--accent); background: var(--accent-soft); }
+.verse-item.is-jump-target { animation: verseJumpFlash 1.6s ease-out; }
+@keyframes verseJumpFlash {
+  0%, 30% { box-shadow: inset 3px 0 0 var(--accent); background: var(--pill-active); }
+  100% { box-shadow: none; }
+}
 
 .verse-num {
   font-family: -apple-system, BlinkMacSystemFont, "PT Sans", sans-serif;

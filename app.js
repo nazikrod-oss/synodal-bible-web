@@ -104,9 +104,9 @@
     11:'3Цар',12:'4Цар',13:'1Пар',14:'2Пар',15:'Езд',16:'Неем',17:'Есф',18:'Иов',19:'Пс',20:'Прит',
     21:'Еккл',22:'Песн',23:'Ис',24:'Иер',25:'Плач',26:'Иез',27:'Дан',28:'Ос',29:'Иоил',30:'Ам',
     31:'Авд',32:'Ион',33:'Мих',34:'Наум',35:'Авв',36:'Соф',37:'Агг',38:'Зах',39:'Мал',
-    40:'Мф',41:'Мк',42:'Лк',43:'Ин',44:'Деян',45:'Иак',46:'1Пет',47:'2Пет',48:'1Ин',49:'2Ин',
-    50:'3Ин',51:'Иуд',52:'Рим',53:'1Кор',54:'2Кор',55:'Гал',56:'Еф',57:'Флп',58:'Кол',59:'1Фес',
-    60:'2Фес',61:'1Тим',62:'2Тим',63:'Тит',64:'Флм',65:'Евр',66:'Откр'
+    40:'Мф',41:'Мк',42:'Лк',43:'Ин',44:'Деян',45:'Рим',46:'1Кор',47:'2Кор',48:'Гал',49:'Еф',
+    50:'Флп',51:'Кол',52:'1Фес',53:'2Фес',54:'1Тим',55:'2Тим',56:'Тит',57:'Флм',58:'Евр',59:'Иак',
+    60:'1Пет',61:'2Пет',62:'1Ин',63:'2Ин',64:'3Ин',65:'Иуд',66:'Откр'
   };
 
   const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -250,6 +250,8 @@
     }
     if (safe.completedPlanDays && typeof safe.completedPlanDays === 'object') out.completedPlanDays = Object.assign({}, safe.completedPlanDays);
     if (Array.isArray(safe.streakDays)) out.streakDays = safe.streakDays.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-400);
+    Study.validate(safe);
+    for (const key of ['history','draftTitle','draftBody','sermonNotes']) if (safe[key] != null) out[key] = safe[key];
     out.iosBannerDismissed = Boolean(safe.iosBannerDismissed);
     return out;
   }
@@ -265,7 +267,13 @@
   }
 
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* quota */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch {
+      showToast('Не удалось сохранить данные. Освободите место и экспортируйте копию.');
+      return false;
+    }
   }
 
   function showToast(msg) {
@@ -385,7 +393,7 @@
               return;
             }
             if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.1) {
-              const atTop = !scrollEl || scrollEl.scrollTop <= 2;
+              const atTop = dlg.scrollTop <= 2 && (!scrollEl || scrollEl.scrollTop <= 2);
               if (!atTop) {
                 blocked = true;
                 return;
@@ -1001,8 +1009,12 @@
 
   function verseKey(bNr, cIdx, vIdx) { return `${bNr}:${cIdx}:${vIdx}`; }
 
+  function localIsoDate(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   function recordTodayStreak() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate();
     if (!state.streakDays.includes(today)) {
       state.streakDays.push(today);
       state.streakDays.sort();
@@ -1029,7 +1041,7 @@
         try {
           secondaryBible = await loadBible(t.id);
           renderParallelBar();
-          renderChapter(null, $('reader-scroll').scrollTop);
+          renderChapter(null, getActiveChapterScrollOffset());
         } catch {
           showToast('Скачайте переводы для офлайн-режима');
         }
@@ -1089,6 +1101,17 @@
   let scrubberPeekTimer = null;
   let scrollRafPending = false;
   let savePosTimer = null;
+  let prevReaderScrollTop = 0;
+  let suppressAutoPrependUntil = 0;
+  let pendingScrollGen = 0;
+
+  function getActiveChapterScrollOffset() {
+    const scroller = $('reader-scroll');
+    if (!scroller) return 0;
+    const active = getActiveChapterBlock();
+    if (!active) return scroller.scrollTop;
+    return Math.max(0, scroller.scrollTop - active.offsetTop);
+  }
 
   function getAdjacentChapter(bookNr, chIdx, delta) {
     if (!currentBible) return null;
@@ -1225,7 +1248,10 @@
       list.firstElementChild.remove();
       loadedChapters.shift();
       const removed = oldHeight - scroller.scrollHeight;
-      if (removed > 0) scroller.scrollTop = Math.max(0, oldTop - removed);
+      if (removed > 0) {
+        scroller.scrollTop = Math.max(0, oldTop - removed);
+        prevReaderScrollTop = scroller.scrollTop;
+      }
     }
     return true;
   }
@@ -1244,7 +1270,10 @@
     list.insertBefore(block, list.firstChild);
     loadedChapters.unshift(prev);
     const added = scroller.scrollHeight - oldHeight;
-    if (added > 0) scroller.scrollTop = oldTop + added;
+    if (added > 0) {
+      scroller.scrollTop = oldTop + added;
+      prevReaderScrollTop = scroller.scrollTop;
+    }
     while (loadedChapters.length > MAX_LOADED_CHAPTERS && list.lastElementChild) {
       list.lastElementChild.remove();
       loadedChapters.pop();
@@ -1252,11 +1281,15 @@
     return true;
   }
 
-  function renderChapter(scrollToVerseIdx = null, preserveScrollTop = null) {
+  function renderChapter(scrollToVerseIdx = null, preserveScrollOffset = null) {
+    clearTimeout(historyTimer);
+    const gen = ++pendingScrollGen;
+    suppressAutoPrependUntil = performance.now() + 700;
     const book = getBook(state.bookNr);
     if (!book) return;
     if (state.chapterIdx >= book.chapters.length) state.chapterIdx = 0;
     if (state.chapterIdx < 0) state.chapterIdx = 0;
+    if (Study.visit(state,state.bookNr,state.chapterIdx,scrollToVerseIdx)) saveState();
 
     const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
     const secMeta = TRANSLATIONS.find((t) => t.id === state.secondaryTranslationId);
@@ -1286,16 +1319,50 @@
     renderIpadSidebar();
 
     const scroller = $('reader-scroll');
-    if (preserveScrollTop !== null) {
-      scroller.scrollTop = preserveScrollTop;
+    if (preserveScrollOffset !== null) {
+      const baseTop = firstBlock ? firstBlock.offsetTop : 0;
+      scroller.scrollTop = Math.max(0, baseTop + preserveScrollOffset);
+      prevReaderScrollTop = scroller.scrollTop;
+      syncReaderScrollState(false);
     } else if (scrollToVerseIdx !== null && firstBlock) {
       const targetEl = firstBlock.querySelector(`[data-vidx="${scrollToVerseIdx}"]`);
-      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      else scroller.scrollTop = 0;
+      scroller.scrollTop = 0;
+      prevReaderScrollTop = 0;
+      if (targetEl) {
+        const positionToVerse = () => {
+          if (gen !== pendingScrollGen) return;
+          suppressAutoPrependUntil = performance.now() + 700;
+          const scrollerRect = scroller.getBoundingClientRect();
+          const targetRect = targetEl.getBoundingClientRect();
+          let destTop;
+          if (scrollerRect.height > 0 && targetRect.height > 0) {
+            const targetTopInScroller = scroller.scrollTop + (targetRect.top - scrollerRect.top);
+            const centerOffset = Math.max(88, Math.round((scroller.clientHeight - targetRect.height) * 0.36));
+            destTop = Math.max(0, Math.round(targetTopInScroller - centerOffset));
+          } else {
+            const centerOffset = Math.max(88, Math.round(scroller.clientHeight * 0.34));
+            destTop = Math.max(0, firstBlock.offsetTop + targetEl.offsetTop - centerOffset);
+          }
+          scroller.scrollTop = destTop;
+          prevReaderScrollTop = scroller.scrollTop;
+          syncReaderScrollState(false);
+          targetEl.classList.remove('is-jump-target');
+          void targetEl.offsetWidth;
+          targetEl.classList.add('is-jump-target');
+          setTimeout(() => targetEl.classList.remove('is-jump-target'), 1800);
+        };
+        requestAnimationFrame(() => {
+          if (gen !== pendingScrollGen) return;
+          requestAnimationFrame(positionToVerse);
+        });
+      } else {
+        syncReaderScrollState(false);
+      }
     } else {
       scroller.scrollTop = 0;
+      prevReaderScrollTop = 0;
+      syncReaderScrollState(false);
     }
-    syncReaderScrollState(false);
   }
 
   function getActiveChapterBlock() {
@@ -1312,6 +1379,7 @@
     return active;
   }
 
+  let historyTimer;
   function syncReaderScrollState(showPeek = false) {
     const scroller = $('reader-scroll');
     const list = $('verses-list');
@@ -1322,12 +1390,16 @@
     const pill = $('scrubber-pill');
     if (!scroller || !list) return;
 
+    const curScrollTop = scroller.scrollTop;
+    const isScrollingUp = curScrollTop < prevReaderScrollTop;
+    prevReaderScrollTop = curScrollTop;
+
     // Auto-stream adjacent chapters seamlessly (only when not dragging scrubber)
     if (!scrubberDragging) {
-      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 700) {
+      if (curScrollTop + scroller.clientHeight >= scroller.scrollHeight - 700) {
         appendNextChapterIfNeeded();
       }
-      if (scroller.scrollTop < 160 && scroller.scrollTop > 0) {
+      if (isScrollingUp && performance.now() >= suppressAutoPrependUntil && curScrollTop < 160 && curScrollTop > 0) {
         prependPrevChapterIfNeeded();
       }
     }
@@ -1340,6 +1412,7 @@
     if (bNr !== state.bookNr || cIdx !== state.chapterIdx) {
       state.bookNr = bNr;
       state.chapterIdx = cIdx;
+      Study.visit(state,bNr,cIdx);
       updateHeaderForCurrentLocation();
       renderIpadSidebar();
       clearTimeout(savePosTimer);
@@ -1369,6 +1442,12 @@
       for (const v of verses) {
         if (blkTop + v.offsetTop <= probeY) vNum = Number(v.dataset.vidx) + 1;
         else break;
+      }
+      if (showPeek && state.history?.[0]?.verseIndex !== vNum-1) {
+        clearTimeout(historyTimer);
+        historyTimer = setTimeout(() => {
+          if (state.bookNr === bNr && state.chapterIdx === cIdx && Study.visit(state,bNr,cIdx,vNum-1)) saveState();
+        },500);
       }
       if (pill) {
         pill.textContent = `${active.dataset.bookShort} ${cIdx + 1}:${vNum}`;
@@ -1440,7 +1519,7 @@
       scrubberDragging = true;
       scrubber.classList.add('is-dragging');
       scrubber.classList.remove('is-peeking');
-      track.setPointerCapture(e.pointerId);
+      try { track.setPointerCapture(e.pointerId); } catch { /* noop */ }
       e.preventDefault();
       applyDragAt(e.clientY);
     });
@@ -1514,7 +1593,7 @@
       btn.addEventListener('click', async () => {
         $('dlg-translation').close();
         if (t.id === state.translationId) return;
-        const prevScroll = $('reader-scroll').scrollTop;
+        const prevScrollOffset = getActiveChapterScrollOffset();
         try {
           showToast(`Загружаю ${t.short}...`);
           currentBible = await loadBible(t.id);
@@ -1524,7 +1603,7 @@
             if (state.parallelMode) secondaryBible = await loadBible(state.secondaryTranslationId);
           }
           saveState();
-          renderChapter(null, prevScroll);
+          renderChapter(null, prevScrollOffset);
           renderBooksGrid();
           updateDailyVerse();
           showToast(t.title);
@@ -1596,21 +1675,45 @@
     else box.replaceChildren(frag);
   }
 
+  // The reference index uses Masoretic numbering, the readers use Synodal Psalms.
+  function psalmAddress(c,v,toIndex) {
+    if (toIndex) {
+      if (c === 9 && v > 21) return [10,v-21];
+      if (c === 113) return v > 8 ? [115,v-8] : [114,v];
+      if (c === 114 || c === 115) return [116,c === 115 ? v+9 : v];
+      if (c === 147) return [147,v+11];
+      if (c >= 10 && c <= 146) return [c+1,v];
+    } else {
+      if (c === 10) return [9,v+21];
+      if (c === 115) return [113,v+8];
+      if (c === 116) return v <= 9 ? [114,v] : [115,v-9];
+      if (c === 147) return v <= 11 ? [146,v] : [147,v-11];
+      if (c >= 11 && c <= 146) return [c-1,v];
+    }
+    return [c,v];
+  }
+
   async function showVerseCrossRefs() {
     if (!activeVerseCtx) return;
     const box = $('dlg-verse-extra');
     box.hidden = false;
     box.textContent = 'Загружаю параллельные места...';
     try {
+      const selected = activeVerseCtx;
       const map = await loadCrossRefs();
-      const refs = map[`${activeVerseCtx.book.nr}:${activeVerseCtx.chIdx + 1}:${activeVerseCtx.vIdx + 1}`] || [];
+      if (selected !== activeVerseCtx) return;
+      const {book,chIdx,vIdx} = activeVerseCtx;
+      const [c,v] = book.nr === 19 ? psalmAddress(chIdx+1,vIdx+1,true) : [chIdx+1,vIdx+1];
+      const refs = map[[book.nr,c,v].join(':')] || [];
       if (!refs.length) {
         box.textContent = 'Для этого стиха параллельных мест не найдено.';
         return;
       }
       const frag = document.createDocumentFragment();
-      for (const code of refs.slice(0, 12)) {
-        const [bn, ch, vs] = code.split(':').map(Number);
+      for (const code of refs) {
+        if (frag.childElementCount >= 12) break;
+        const [bn, rawC, rawV] = code.split(':').map(Number);
+        const [ch,vs] = bn === 19 ? psalmAddress(rawC,rawV,false) : [rawC,rawV];
         const bk = getBook(bn);
         const txt = bk?.chapters?.[ch - 1]?.[vs - 1];
         if (!bk || !txt) continue;
@@ -1627,6 +1730,7 @@
         });
         frag.appendChild(item);
       }
+      if (!frag.childElementCount) frag.append('Нет доступных ссылок для этого перевода.');
       box.replaceChildren(frag);
     } catch {
       box.textContent = 'База ссылок не загружена офлайн (скачайте в Настройках).';
@@ -1687,10 +1791,11 @@
         try { await navigator.share({ files: [file], title: ref }); return; } catch { /* cancelled */ }
       }
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      const blobUrl = URL.createObjectURL(blob);
+      a.href = blobUrl;
       a.download = `verse-${ref.replace(/[^a-zA-Zа-яА-Я0-9]+/g, '_')}.png`;
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
       showToast('Открытка сохранена');
     }, 'image/png');
   }
@@ -1716,8 +1821,13 @@
     $('tts-mini-label').textContent = `${book.name} ${state.chapterIdx + 1}:${ttsVerseIdx + 1}`;
     $('btn-tts-pause').replaceChildren(makeMiniSvg(ttsPaused ? 'play' : 'pause'));
     for (const el of document.querySelectorAll('.verse-item.is-speaking')) el.classList.remove('is-speaking');
-    const row = $('verses-list').querySelector(`[data-vidx="${ttsVerseIdx}"]`);
-    if (row) { row.classList.add('is-speaking'); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    const activeChBlock = $('verses-list').querySelector(`.chapter-block[data-book-nr="${state.bookNr}"][data-ch-idx="${state.chapterIdx}"]`);
+    const row = (activeChBlock || $('verses-list')).querySelector(`[data-vidx="${ttsVerseIdx}"]`);
+    if (row) {
+      row.classList.add('is-speaking');
+      suppressAutoPrependUntil = performance.now() + 700;
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(formatVerseText(verses[ttsVerseIdx]));
     utter.lang = 'ru-RU';
@@ -1896,7 +2006,7 @@
     let streak = 0;
     const d = new Date();
     for (let i = 0; i < 400; i++) {
-      const key = d.toISOString().slice(0, 10);
+      const key = localIsoDate(d);
       if (set.has(key)) { streak++; }
       else if (i > 0) break;
       d.setDate(d.getDate() - 1);
@@ -1912,7 +2022,7 @@
     const first = new Date(calYear, calMonth, 1);
     const startPad = (first.getDay() + 6) % 7; // Monday = 0
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = localIsoDate();
     const doneSet = new Set(state.streakDays);
 
     for (let i = 0; i < startPad; i++) {
@@ -2245,11 +2355,21 @@
     if (autoScrollRaf) { stopAutoScroll(); return; }
     setAutoScrollBtn(true);
     const scroller = $('song-body-scroll');
+    let autoScrollY = scroller.scrollTop;
+    let lastAppliedY = scroller.scrollTop;
     autoScrollLastTs = performance.now();
     const step = (ts) => {
-      const dt = (ts - autoScrollLastTs) / 1000;
+      const dt = Math.min(0.1, Math.max(0, (ts - autoScrollLastTs) / 1000));
       autoScrollLastTs = ts;
-      scroller.scrollTop += dt * 28 * state.songScrollSpeed;
+      if (Math.abs(scroller.scrollTop - lastAppliedY) > 2) {
+        autoScrollY = scroller.scrollTop;
+      }
+      autoScrollY += dt * 28 * state.songScrollSpeed;
+      const nextY = Math.round(autoScrollY);
+      if (nextY !== lastAppliedY) {
+        scroller.scrollTop = nextY;
+        lastAppliedY = scroller.scrollTop;
+      }
       if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) { stopAutoScroll(); return; }
       autoScrollRaf = requestAnimationFrame(step);
     };
@@ -2271,10 +2391,14 @@
       return bn.startsWith(nameQ) || ab === nameQ;
     });
     if (!book || ch < 0 || ch >= book.chapters.length) return null;
-    const vSafe = Math.min(Math.max(0, vs), book.chapters[ch].length - 1);
+    if (vs < 0 || vs >= book.chapters[ch].length) return null;
+    const vSafe = vs;
     return { book, c: ch, v: vSafe, text: formatVerseText(book.chapters[ch][vSafe]) };
   }
 
+  // The weak keys let unloaded translations release their search strings.
+  let normalizedChapters = new WeakMap();
+  let indexedTranslation;
   function runBibleSearch() {
     const qRaw = $('bible-search-input').value.trim();
     $('btn-clear-bible-search').hidden = !qRaw;
@@ -2291,14 +2415,20 @@
     if (quick) hits.push({ ...quick, isQuick: true });
 
     if (qRaw.length >= 3) {
+      if (indexedTranslation !== currentBible.translation) {
+        normalizedChapters = new WeakMap();
+        indexedTranslation = currentBible.translation;
+      }
       const q = qRaw.toLowerCase().replace(/ё/g, 'е');
       for (const book of currentBible.books) {
         if (searchScope === 'ot' && book.nr > 39) continue;
         if (searchScope === 'nt' && book.nr < 40) continue;
         for (let c = 0; c < book.chapters.length; c++) {
           const ch = book.chapters[c];
+          if (!normalizedChapters.has(ch)) normalizedChapters.set(ch, ch.map(t => t.toLowerCase().replace(/ё/g,'е')));
+          const normalized = normalizedChapters.get(ch);
           for (let v = 0; v < ch.length; v++) {
-            if (ch[v].toLowerCase().replace(/ё/g, 'е').includes(q)) {
+            if (normalized[v].includes(q)) {
               hits.push({ book, c, v, text: formatVerseText(ch[v]) });
               if (hits.length >= 150) break;
             }
@@ -2331,9 +2461,9 @@
   function pickVerse(seed) {
     if (!currentBible) return null;
     const pool = [
-      [19,22,0],[43,2,15],[52,7,27],[57,3,12],[20,2,4],[23,40,9],
-      [19,118,104],[40,10,27],[19,90,0],[52,11,11],[43,13,26],[19,26,0],
-      [24,28,10],[57,3,5],[19,45,0],[43,15,32],[53,12,3],[6,0,8]
+      [19,21,0],[43,2,15],[45,7,27],[50,3,12],[20,2,4],[23,40,9],
+      [19,118,104],[40,10,27],[19,90,0],[45,11,11],[43,13,26],[19,26,0],
+      [24,28,10],[50,3,5],[19,45,0],[43,15,32],[46,12,3],[6,0,8]
     ];
     const [bNr, cIdx, vIdx] = pool[Math.abs(seed) % pool.length];
     const book = getBook(bNr);
@@ -2410,7 +2540,7 @@
     if (!state.pinnedTabs.includes('books')) extraTabs.push({ id: 'tab:books', icon: 'books', title: 'Книги Библии', sub: 'Быстрый переход по книгам, главам и стихам' });
     if (!state.pinnedTabs.includes('explorer')) extraTabs.push({ id: 'tab:explorer', icon: 'explorer', title: 'Проводник', sub: '1024 песни с аккордами и мои песни' });
 
-    for (const item of [...extraTabs, ...MENU_SECTIONS]) {
+    for (const item of [...extraTabs, ...Study.sections, ...MENU_SECTIONS]) {
       const btn = document.createElement('button');
       btn.type = 'button';
       const isCur = item.id.startsWith('tab:')
@@ -2431,6 +2561,18 @@
       btn.appendChild(txt);
       btn.addEventListener('click', () => {
         $('dlg-menu').close();
+        if (Study.sections.includes(item)) {
+          Study.open(item.id, {
+            data: state, save: saveState, book: b => getBook(b).name, go: openLocation,
+            url:'data/dictionary.json', notes:Object.values(state.notes).map(n => n.ref+' — '+n.note),
+            lookup(q) {
+              const m = tryQuickRef(q);
+              if (!m || !/[:.]\d+$/.test(q)) return;
+              return m.book.name+' '+(m.c+1)+':'+(m.v+1)+'\n'+m.text;
+            }
+          });
+          return;
+        }
         if (item.id.startsWith('tab:')) {
           switchTab(item.id.slice(4));
         } else {
@@ -2472,21 +2614,23 @@
     btn.disabled = true;
     btn.textContent = 'Скачиваю базы...';
     try {
-      const files = [...TRANSLATIONS.map((t) => t.file), 'data/cross_references.json', 'data/songs.json'];
+      const files = [...TRANSLATIONS.map((t) => t.file), 'data/cross_references.json', 'data/songs.json','data/dictionary.json'];
+      if (!('caches' in window) || !navigator.serviceWorker?.controller) throw Error();
+      const cache = await caches.open('synodal-bible-pwa-v15');
       let done = 0;
       for (const f of files) {
         const res = await fetch(f);
-        if (res.ok && 'caches' in window) {
-          const cache = await caches.open('synodal-bible-pwa-v14');
-          await cache.put(f, res.clone());
-        }
+        if (!res.ok) throw Error(f);
+        await cache.put(f, res);
+        if (!await cache.match(f)) throw Error(f);
         done++;
         btn.textContent = `Скачано ${done} из ${files.length}...`;
       }
-      status.textContent = 'Все 4 перевода, 29 237 перекрёстных ссылок и 1024 песни сохранены в памяти iPhone — работает в авиарежиме.';
+      status.textContent = 'Сохранены 4 перевода, перекрёстные ссылки, словарь и песенник.';
       btn.textContent = '✓ Всё сохранено офлайн';
       showToast('Все базы доступны офлайн');
     } catch {
+      status.textContent = 'Загрузка не завершена. Проверьте подключение и свободное место.';
       btn.textContent = 'Повторить загрузку';
       showToast('Не удалось скачать — проверьте интернет');
     } finally {
@@ -2532,12 +2676,12 @@
         catch { state.parallelMode = false; showToast('Скачайте переводы в Настройках'); }
       }
       saveState();
-      renderChapter(null, $('reader-scroll').scrollTop);
+      renderChapter(null, getActiveChapterScrollOffset());
     });
     $('btn-close-parallel').addEventListener('click', () => {
       state.parallelMode = false;
       saveState();
-      renderChapter(null, $('reader-scroll').scrollTop);
+      renderChapter(null, getActiveChapterScrollOffset());
     });
 
     // Double-tap immersive & horizontal swipe chapter navigation
@@ -2554,10 +2698,13 @@
       }
     }, { passive: true });
     readerScroll.addEventListener('touchend', (e) => {
-      if (!state.swipeChapters || e.changedTouches.length !== 1) return;
+      if (e.changedTouches.length !== 1) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
-      if (Math.abs(dx) > 75 && dy < 45) stepChapter(dx < 0 ? 1 : -1);
+      if (state.swipeChapters && Math.abs(dx) > 75 && dy < 45) {
+        stepChapter(dx < 0 ? 1 : -1);
+        return;
+      }
       const now = Date.now();
       if (state.immersiveDoubleTap && Math.abs(dx) < 12 && dy < 12 && now - lastTapTs < 280) {
         $('app-shell').classList.toggle('is-immersive');
@@ -2658,7 +2805,7 @@
         else delete state.highlights[activeVerseCtx.key];
         syncHighlightDots(color || '');
         saveState();
-        renderChapter(null, $('reader-scroll').scrollTop);
+        renderChapter(null, getActiveChapterScrollOffset());
         showToast(color ? 'Стих выделен' : 'Выделение снято');
       });
     }
@@ -2673,7 +2820,7 @@
         showToast('Добавлено в закладки');
       }
       saveState();
-      renderChapter(null, $('reader-scroll').scrollTop);
+      renderChapter(null, getActiveChapterScrollOffset());
       $('dlg-verse').close();
     });
     $('btn-verse-card').addEventListener('click', () => { if (activeVerseCtx) shareQuoteCard(activeVerseCtx.text, activeVerseCtx.ref); });
@@ -2709,7 +2856,7 @@
         };
       } else delete state.notes[activeVerseCtx.key];
       saveState();
-      renderChapter(null, $('reader-scroll').scrollTop);
+      renderChapter(null, getActiveChapterScrollOffset());
       $('dlg-verse').close();
       showToast(val ? 'Заметка сохранена' : 'Заметка удалена');
     });
@@ -2729,22 +2876,32 @@
     $('rng-font-size').addEventListener('input', (e) => { state.fontSize = Number(e.target.value); saveState(); applyAppearance(); });
     $('rng-line-height').addEventListener('input', (e) => { state.lineHeight = Number(e.target.value); saveState(); applyAppearance(); });
     $('chk-first-indent').addEventListener('change', (e) => { state.firstLineIndent = e.target.checked; saveState(); applyAppearance(); });
-    $('chk-brackets').addEventListener('change', (e) => { state.showBrackets = e.target.checked; saveState(); renderChapter(null, $('reader-scroll').scrollTop); });
+    $('chk-brackets').addEventListener('change', (e) => { state.showBrackets = e.target.checked; saveState(); renderChapter(null, getActiveChapterScrollOffset()); });
     $('chk-immersive-tap').addEventListener('change', (e) => { state.immersiveDoubleTap = e.target.checked; saveState(); });
     $('chk-swipe-chapters').addEventListener('change', (e) => { state.swipeChapters = e.target.checked; saveState(); });
     $('chk-song-chords').addEventListener('change', (e) => { state.showChords = e.target.checked; saveState(); updateChordButtons(); });
     $('rng-tts-rate').addEventListener('input', (e) => { state.ttsRate = Number(e.target.value); saveState(); syncSettingsControls(); });
     $('rng-song-speed').addEventListener('input', (e) => { state.songScrollSpeed = Number(e.target.value); saveState(); syncSettingsControls(); });
+    $('btn-undo-import').onclick = () => {
+      try {
+        const previous = localStorage.getItem(STORAGE_KEY+'.previous');
+        if (!previous) return showToast('Нет копии до импорта');
+        if (!confirm('Вернуться к данным до последнего импорта?')) return;
+        localStorage.setItem(STORAGE_KEY,previous);
+        location.reload();
+      } catch { showToast('Не удалось восстановить данные'); }
+    };
     $('btn-cache-all').addEventListener('click', cacheAllOffline);
 
     // Backup export / hardened import
     $('btn-export-backup').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `synodal-bible-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const blobUrl = URL.createObjectURL(blob);
+      a.href = blobUrl;
+      a.download = `synodal-bible-backup-${localIsoDate()}.json`;
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
       showToast('Копия сохранена');
     });
     $('inp-import-backup').addEventListener('change', async (e) => {
@@ -2752,14 +2909,18 @@
       if (!file) return;
       if (file.size > MAX_BACKUP_BYTES) { showToast('Файл больше 5 МБ отклонён'); e.target.value = ''; return; }
       try {
-        state = sanitizeState(JSON.parse(await file.text()));
-        saveState();
-        applyAppearance();
-        renderChapter();
-        renderSongsList();
-        renderSavedList();
-        renderPlans();
-        showToast('Копия загружена');
+        const raw = JSON.parse(await file.text());
+        if (!raw?.translationId || !['notes','bookmarks','highlights'].every(k =>
+            raw[k] && typeof raw[k] === 'object' && !Array.isArray(raw[k]))) throw Error();
+        if (!Object.values(raw.notes).every(n => n && typeof n.note === 'string' && typeof n.ref === 'string')) throw Error();
+        const restored = sanitizeState(raw);
+        if (!confirm('Заменить текущие данные? В копии заметок: '+Object.keys(restored.notes).length+
+          ', закладок: '+Object.keys(restored.bookmarks).length)) return;
+        try {
+          localStorage.setItem(STORAGE_KEY+'.previous',JSON.stringify(state));
+          localStorage.setItem(STORAGE_KEY,JSON.stringify(restored));
+        } catch { showToast('Недостаточно места для восстановления'); return; }
+        location.reload();
       } catch {
         showToast('Неверный формат файла');
       }

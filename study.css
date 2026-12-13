@@ -1,0 +1,41 @@
+dialog.study {
+  box-sizing:border-box; width:min(94vw,620px); max-height:86dvh; margin:auto; padding:0;
+  color:var(--text-primary,var(--text)); background:var(--bg-mid); border:0; border-radius:24px;
+  box-shadow:0 22px 90px #0004; overscroll-behavior:contain; overflow:auto;
+}
+.study::backdrop {background:#08152877; backdrop-filter:blur(4px)}
+.study header,.study-buttons {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.study header {position:sticky;top:0;padding:16px;background:var(--bg-mid);z-index:1}
+.study h2 {margin:0;font:600 21px/1.2 Georgia,serif}
+.study-content {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.study>div {padding:4px 16px 22px}
+.study :is(input,textarea,button,select,details) {
+  box-sizing:border-box; min-width:0; font:inherit; font-size:16px; line-height:1.45; color:inherit;
+  background:color-mix(in srgb,var(--accent) 8%,var(--bg-mid)); border:1px solid color-mix(in srgb,var(--accent) 20%,transparent);
+  padding:12px 15px; border-radius:16px; text-align:left; overflow-wrap:anywhere; height:auto;
+}
+.study :is(button,summary) {cursor:pointer}
+.study button {display:block;white-space:normal}
+.study :is(strong,small,span) {display:block}
+.study strong {font:600 20px/1.45 Georgia,serif;margin:4px 0}
+.study small {color:var(--accent)}
+.study p {white-space:pre-wrap}
+.study-buttons button {flex:1;text-align:center}
+@media (prefers-reduced-motion:no-preference) {
+  .study[open] {animation:study-enter .2s ease-out}
+  .study button {transition:transform .15s,background .15s}
+  .study button:active {transform:scale(.98)}
+  @keyframes study-enter {from{opacity:0;transform:translateY(14px)}}
+}
+
+.study header button {flex:0 0 42px; height:42px; padding:0; border-radius:50%; text-align:center; font:26px/1 system-ui}
+.study[data-section=outline] .study-content>button {
+  background:var(--accent); color:var(--bg-mid); text-align:center; font-weight:600;
+}
+.study :is(input,textarea)::placeholder {color:currentColor;opacity:.68}
+.study button span {opacity:.85}
+.study button small {font-size:13px;font-weight:600;letter-spacing:.02em;opacity:.83}
+.study :focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+.study textarea {resize:vertical;min-height:120px}
+.study details summary {font-weight:600}
+.study details p {overflow-wrap:anywhere}
