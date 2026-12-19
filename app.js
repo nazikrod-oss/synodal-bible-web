@@ -1,4 +1,5 @@
 import './themes.js';
+import {toPhone,fromPhone} from './modules/transfer.mjs';
 import './study.js';
 import { initEffects, updateLens } from './modules/effects.mjs';
 import {
@@ -647,6 +648,11 @@ import * as studyModel from './modules/study-model.mjs';
     }
 
     root.style.colorScheme = isDark ? 'dark' : 'light';
+    const iconSuffix = isDark ? '-dark' : '';
+    $('icon-sample').src = 'icons/icon-192'+iconSuffix+'.png';
+    document.querySelector('link[rel="apple-touch-icon"]').href = 'icons/apple-touch-icon'+iconSuffix+'.png';
+    document.querySelector('link[rel="icon"]').href = 'icons/icon-192'+iconSuffix+'.png';
+    document.querySelector('link[rel="manifest"]').href = 'manifest'+iconSuffix+'.webmanifest';
     root.style.setProperty('--bg-top', bgTop);
     root.style.setProperty('--bg-mid', bgMid);
     root.style.setProperty('--chrome-base', bgMid);
@@ -3586,6 +3592,20 @@ import * as studyModel from './modules/study-model.mjs';
     const merge=$('btn-merge-backup');
     const replace=$('btn-replace-backup');
     let staged;
+    for(const button of ['send-file','save-file']) $(button).addEventListener('click',async ()=>{
+      try {
+        const json=JSON.stringify(toPhone(state,{saved:$('send-saved').checked,
+          music:$('send-music').checked,sermons:$('send-sermons').checked}));
+        const name='Bible-'+localIsoDate()+'.json';
+        const file=new File([json],name,{type:'application/json'});
+        if(file.size>MAX_BACKUP_BYTES) throw Error('Больше 8 МБ. Передайте разделы по отдельности.');
+        if(button==='send-file' && navigator.canShare?.({files:[file]})) await navigator.share({files:[file]});
+        else {
+          downloadJson(json,name);
+          showToast('Передайте сохранённый файл на другое устройство');
+        }
+      } catch(e) { if(e.name!=='AbortError') showToast(e.message||'Не удалось передать файл'); }
+    });
     $('btn-export-backup').addEventListener('click',async ()=>{
       await writeQueue;
       if (!confirm('Копия содержит заметки, конспекты и историю чтения без шифрования. Сохранить файл?')) return;
@@ -3600,13 +3620,16 @@ import * as studyModel from './modules/study-model.mjs';
       if (!file) return;
       if (file.size>MAX_BACKUP_BYTES) { showToast('Файл больше 8 МБ отклонён'); return; }
       try {
-        const imported=decodeBackup(JSON.parse(await file.text()),DEFAULT_STATE,stateEnums);
+        const raw=JSON.parse(await file.text());
+        const portable=raw?.version===3 && Array.isArray(raw.notes);
+        const imported=decodeBackup(portable?fromPhone(raw):raw,DEFAULT_STATE,stateEnums);
+        replace.hidden=portable;
         await writeQueue;
         const latest=await stateStore.read();
         if (!latest) throw Error();
         integrateState(latest);
-        staged={imported,epoch:latest.epoch,rev:latest.rev};
-        $('backup-summary').textContent=`В копии: заметок — ${Object.keys(imported.notes).length}; закладок — ${Object.keys(imported.bookmarks).length}; выделений — ${Object.keys(imported.highlights).length}.`;
+        staged={imported,portable,epoch:latest.epoch,rev:latest.rev};
+        $('backup-summary').textContent=`В копии: заметок — ${Object.keys(imported.notes).length}; закладок — ${Object.keys(imported.bookmarks).length}; выделений — ${Object.keys(imported.highlights).length}, проповедей — ${imported.sermonNotes.length+(imported.sermonDrafts?.length||0)}, своих песен — ${imported.customSongs.length}, подборок — ${imported.worshipSetlists?.length||0}, избранных песен — ${imported.favSongs.length}. При объединении текущие записи сохранятся.`;
         dialog.showModal();
       } catch (error) {
         const message=error instanceof SyntaxError ? 'Неверный формат файла' : error.message||'Хранилище недоступно';
@@ -3615,7 +3638,7 @@ import * as studyModel from './modules/study-model.mjs';
     });
     dialog.addEventListener('close',()=>{staged=null;});
     for(const [button,mode] of [[merge,'merge'],[replace,'replace']]) button.addEventListener('click',async ()=>{
-      if (!staged || merge.disabled) return;
+      if (!staged || merge.disabled || (staged.portable && mode!=='merge')) return;
       const target=staged;
       merge.disabled=replace.disabled=true;
       try {

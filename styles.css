@@ -1530,3 +1530,12 @@ html[data-lens="true"] .bottom-nav .nav-item.is-active {background:transparent;b
   html[data-spring="true"] button:is(.nav-item,.top-capsule,.tile-btn,.explorer-action-btn,.verse-pill-action,.verse-tile-btn,.hl-dot):active {transform:none}
   html[data-spring="true"] .sliding button.spring-held {scale:1}
 }
+
+.exchange {padding: 14px 0; line-height: 1.45}
+.exchange summary {font-weight: 650; cursor: pointer}
+.exchange label {display:flex; align-items:center; gap:10px; min-height:44px}
+.exchange input {width:20px; height:20px; flex:none}
+
+.icon-sample {display:flex; align-items:center; gap:14px; margin-bottom:16px}
+.icon-sample img {border-radius:23%; flex:none}
+.icon-sample .card-desc {margin:4px 0 0}

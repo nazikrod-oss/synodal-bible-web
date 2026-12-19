@@ -307,7 +307,12 @@
               </div>
 
               <div class="glass-card settings-card">
-                <h2>Палитра (23 темы)</h2>
+                <div class="icon-sample">
+                  <img id="icon-sample" width="56" height="56" alt="" src="icons/icon-192.png">
+                  <div><h2>Палитра (23 темы)</h2>
+                    <p class="card-desc">Значок следует за темой. На iPhone уже добавленный ярлык может сохранить прежний вид.</p>
+                  </div>
+                </div>
                 <p class="card-desc">Готовые палитры на любой вкус — или соберите свою вручную.</p>
                 <div class="theme-grid" id="theme-grid"></div>
                 <div class="sub-label">Цвет акцента</div>
@@ -459,6 +464,17 @@
                   <button type="button" class="chip-btn" id="btn-undo-import" disabled>Отменить импорт копии</button>
                   <button type="button" class="chip-btn" id="btn-forget-import" disabled>Удалить копию для отката</button>
                 </div>
+                <details class="exchange">
+                  <summary>Передача между устройствами</summary>
+                  <p class="card-desc">Выберите разделы целиком. JSON не зашифрован. Отправьте его через AirDrop или сохраните на накопитель. На другом устройстве нажмите «Загрузить копию» и объедините данные.</p>
+                  <label><input id="send-saved" type="checkbox"> Заметки, закладки и выделения</label>
+                  <label><input id="send-sermons" type="checkbox"> Конспекты и черновики без аудио</label>
+                  <label><input id="send-music" type="checkbox"> Свои песни, избранное и подборки</label>
+                  <div class="settings-btn-row">
+                    <button class="chip-btn" id="send-file" type="button">Поделиться</button>
+                    <button class="chip-btn" id="save-file" type="button">Сохранить файл</button>
+                  </div>
+                </details>
                 <div class="settings-btn-row">
                   <button type="button" class="chip-btn" id="btn-export-backup">Сохранить копию</button>
                   <button type="button" class="chip-btn" id="btn-import-backup">Загрузить копию</button>
