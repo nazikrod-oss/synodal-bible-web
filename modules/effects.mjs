@@ -18,6 +18,7 @@ export function initEffects(nav) {
     if (!press) return;
     const {button} = press;
     button.classList.remove('spring-held');
+    button.style.removeProperty('--press-scale');
     button.style.removeProperty('--light-x');
     button.style.removeProperty('--light-y');
     button.style.removeProperty('--pull-x');
@@ -37,6 +38,7 @@ export function initEffects(nav) {
     press = {button, id:e.pointerId, x:e.clientX, y:e.clientY, lens, spring};
     if (spring) {
       const rect = button.getBoundingClientRect();
+      button.style.setProperty('--press-scale',String(Math.max(.955,1-5/Math.max(1,rect.width))));
       press.left = rect.left;
       press.top = rect.top;
       button.style.setProperty('--light-x',e.clientX-rect.left+'px');
@@ -47,7 +49,8 @@ export function initEffects(nav) {
   document.addEventListener('pointermove', e => {
     if (!press || press.id !== e.pointerId) return;
     const dx = e.clientX-press.x, dy = e.clientY-press.y;
-    if (press.lens && Math.abs(dx)>7) {
+    if (!press.drag && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return reset();
+    if (press.lens && (press.drag || Math.abs(dx)>7)) {
       nav.classList.add('sliding');
       const rect = nav.getBoundingClientRect();
       const width = press.button.offsetWidth;
@@ -58,8 +61,8 @@ export function initEffects(nav) {
     if (press.spring) {
       press.button.style.setProperty('--light-x',e.clientX-press.left+'px');
       press.button.style.setProperty('--light-y',e.clientY-press.top+'px');
-      press.button.style.setProperty('--pull-x', 9*Math.tanh(dx/32)+'px');
-      press.button.style.setProperty('--pull-y', 5*Math.tanh(dy/28)+'px');
+      press.button.style.setProperty('--pull-x', (press.drag ? 0 : 6*Math.tanh(dx/25))+'px');
+      press.button.style.setProperty('--pull-y', (press.drag ? 0 : 3*Math.tanh(dy/20))+'px');
     }
   },{capture:true, passive:true});
   document.addEventListener('pointerup', e => {
@@ -85,4 +88,6 @@ export function initEffects(nav) {
   },true);
   document.addEventListener('pointercancel', reset, true);
   window.addEventListener('blur',reset);
+  document.addEventListener('visibilitychange',reset);
+  reduced.addEventListener?.('change',reset);
 }
