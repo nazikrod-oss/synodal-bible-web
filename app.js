@@ -1618,6 +1618,7 @@ import * as studyModel from './modules/study-model.mjs';
 
   function renderChapter(scrollToVerseIdx = null, preserveScrollOffset = null, options = {}) {
     clearTimeout(historyTimer);
+    historyTimer = null;
     const gen = ++pendingScrollGen;
     suppressAutoPrependUntil = performance.now() + 700;
     const book = getBook(state.bookNr);
@@ -1749,7 +1750,7 @@ import * as studyModel from './modules/study-model.mjs';
       updateHeaderForCurrentLocation();
       renderIpadSidebar();
       clearTimeout(savePosTimer);
-      savePosTimer = setTimeout(() => { recordTodayStreak(); saveState(); }, 450);
+      savePosTimer = setTimeout(() => { savePosTimer = null; recordTodayStreak(); saveState(); }, 450);
     }
 
     // Per-chapter progress (0..1) synced to the exact chapter handoff line
@@ -1769,6 +1770,7 @@ import * as studyModel from './modules/study-model.mjs';
       recentReaderAnchor = checkpoint;
       clearTimeout(historyTimer);
       historyTimer = setTimeout(() => {
+        historyTimer = null;
         if (!sameReaderPosition(recentReaderAnchor, checkpoint)) return;
         const changed = !sameReaderPosition(state.readerPosition, checkpoint);
         state.readerPosition = checkpoint;
@@ -3178,7 +3180,13 @@ import * as studyModel from './modules/study-model.mjs';
 
   function initOfflinePackages() {
     void import('./modules/offline.mjs').then(({ connectOffline }) => connectOffline({
-      canReload: () => !document.querySelector('dialog[open], [contenteditable=true]:focus, textarea:focus')
+      canReload: () => Boolean(persisted) && !pendingWrites.length && !historyTimer && !savePosTimer &&
+        !autoScrollRaf && !isSpeaking() && !scrubberDragging &&
+        !document.querySelector('dialog[open], [contenteditable=true]:focus, textarea:focus, input:focus'),
+      flush: async () => {
+        if (await writeQueue === false) return false;
+        return await saveState();
+      }
     })).catch(() => {
       const status = $('offline-status-text');
       if (status) status.textContent = 'Не удалось подготовить офлайн-пакеты.';

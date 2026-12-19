@@ -86,7 +86,20 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(shellName);
     try {
-      for (const asset of release.shell) await cache.put(immutableKey(asset), await verifiedNetwork(asset));
+      // Reuse only verified bytes from this app's previous release. Limit concurrent
+      // reads so updates don't download all fonts and icons or spike memory on phones.
+      const prior = (await caches.keys()).find(key => key.startsWith(shellPrefix) && key !== shellName);
+      const previous = prior && await caches.open(prior);
+      for (let i=0; i<release.shell.length; i+=4) {
+        const batch = await Promise.allSettled(release.shell.slice(i,i+4).map(async asset => {
+          const key = immutableKey(asset);
+          const old = previous && await previous.match(key);
+          const response = old && await matches(old.clone(),asset) ? old : await verifiedNetwork(asset);
+          await cache.put(key,response);
+        }));
+        const failure = batch.find(result => result.status === 'rejected');
+        if (failure) throw failure.reason;
+      }
     } catch (error) {
       await caches.delete(shellName);
       throw error;
@@ -104,7 +117,8 @@ self.addEventListener('install', event => {
         }
       }
     } catch { /* Missing or old optional data can be downloaded explicitly. */ }
-    // Browser activates automatically on first install, but updates wait.
+    // Already-open tabs keep their documents. Each tab reloads independently when safe.
+    if (self.registration.active) await self.skipWaiting();
   })());
 });
 

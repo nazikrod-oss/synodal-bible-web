@@ -40,7 +40,7 @@ const errors = {
   timeout: 'Ответ не получен. Проверьте сеть и обновите список.'
 };
 
-export async function connectOffline({ canReload }) {
+export async function connectOffline({ canReload, flush }) {
   const list = document.getElementById('offline-package-list');
   const status = document.getElementById('offline-status-text');
   const refreshButton = document.getElementById('btn-offline-refresh');
@@ -56,7 +56,11 @@ export async function connectOffline({ canReload }) {
   }
   let registration;
   let previousController = sw.controller;
-  let reloadRequested = false;
+  let lastInput = performance.now();
+  let retry;
+  let checking = false;
+  let checkedAt = 0;
+  let reloading = false;
   let needsReload = false;
   let packages = [];
   let running = false;
@@ -68,7 +72,7 @@ export async function connectOffline({ canReload }) {
   function showUpdate() {
     banner.hidden = !(registration?.waiting && sw.controller) && !needsReload;
     if (!banner.hidden && !updatePending) {
-      updateText.textContent = 'Доступна новая версия. Завершите редактирование перед перезапуском.';
+      updateText.textContent = 'Новая версия готова. Обновим автоматически после сохранения и закрытия редактора.';
       updateButton.disabled = false;
     }
   }
@@ -162,44 +166,66 @@ export async function connectOffline({ canReload }) {
 
   refreshButton.onclick = () => refresh();
   downloadAllButton.onclick = () => operate('download', packages.filter(asset => !asset.stored));
-  updateButton.onclick = async () => {
-    if (running || !canReload()) {
-      updateText.textContent = 'Закройте редакторы и дождитесь завершения загрузок, затем обновите.';
+  function scheduleReload() {
+    clearTimeout(retry);
+    if (!needsReload || document.hidden || reloading) return;
+    retry = setTimeout(() => applyUpdate(false), 1500);
+  }
+
+  async function applyUpdate(manual) {
+    if (updatePending || reloading) return;
+    if (running || !canReload() || (!manual && (document.hidden || performance.now()-lastInput < 2500))) {
+      if (manual) updateText.textContent = 'Закройте редакторы и дождитесь завершения загрузок, затем обновите.';
+      scheduleReload();
       return;
     }
-    const waiting = registration?.waiting;
-    if (!waiting && needsReload) { location.reload(); return; }
-    if (!waiting) return;
     updatePending = true;
-    reloadRequested = true;
     updateButton.disabled = true;
-    updateText.textContent = 'Применяем обновление…';
     try {
-      await message(waiting, 'activate');
-      setTimeout(() => {
-        if (!reloadRequested) return;
-        updatePending = false;
-        reloadRequested = false;
-        showUpdate();
-      }, 5000);
+      if (registration?.waiting && !needsReload) {
+        await message(registration.waiting, 'activate');
+        return;
+      }
+      if (!needsReload) return;
+      const input = lastInput;
+      if (!await flush()) {
+        updateText.textContent = 'Не удалось сохранить изменения. Перезапуск отложен.';
+        return;
+      }
+      // An editor can open or queue a new write while IndexedDB commits.
+      if (running || !canReload() || input !== lastInput || document.hidden) return;
+      reloading = true;
+      location.reload();
     } catch {
+      updateText.textContent = 'Обновление отложено. Проверьте сохранение изменений.';
+    } finally {
       updatePending = false;
-      reloadRequested = false;
       updateButton.disabled = false;
-      updateText.textContent = 'Обновление не применилось. Попробуйте ещё раз.';
+      scheduleReload();
     }
-  };
+  }
 
+  updateButton.onclick = () => applyUpdate(true);
+  for (const type of ['pointerdown','keydown','input','scroll']) {
+    document.addEventListener(type, () => { lastInput = performance.now(); }, {capture:true, passive:true});
+  }
   sw.addEventListener('controllerchange', () => {
-    const replaced = previousController && previousController !== sw.controller;
+    if (previousController && previousController !== sw.controller) needsReload = true;
     previousController = sw.controller;
-    if (replaced || reloadRequested) needsReload = true;
-    if (reloadRequested && !running && canReload()) { location.reload(); return; }
-    updatePending = false;
-    reloadRequested = false;
     showUpdate();
+    scheduleReload();
     if (!running) void refresh();
   });
+
+  async function checkForUpdate() {
+    if (!registration || document.hidden || navigator.onLine === false || checking ||
+        registration.installing || needsReload || Date.now()-checkedAt < 60000) return;
+    checking = true;
+    checkedAt = Date.now();
+    try { await registration.update(); }
+    catch { checkedAt = 0; } // Keep the installed version offline.
+    finally { checking = false; }
+  }
 
   function watchInstalling() {
     const worker = registration?.installing;
@@ -223,12 +249,17 @@ export async function connectOffline({ canReload }) {
     showUpdate();
     if (controller()) {
       void refresh();
-      void registration.update().catch(() => {});
+      void checkForUpdate();
     } else {
       status.textContent = 'Подготавливаем офлайн-приложение…';
       void sw.ready.then(() => refresh());
     }
+    setInterval(checkForUpdate, 30 * 60 * 1000);
+    window.addEventListener('online', checkForUpdate);
+    window.addEventListener('pageshow', scheduleReload);
     document.addEventListener('visibilitychange', () => {
+      scheduleReload();
+      void checkForUpdate();
       if (document.visibilityState === 'visible' && !running) {
         showUpdate();
         void refresh();
