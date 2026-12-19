@@ -39,3 +39,60 @@ dialog.study {
 .study textarea {resize:vertical;min-height:120px}
 .study details summary {font-weight:600}
 .study details p {overflow-wrap:anywhere}
+
+/* Product controls shared by plans and the songbook. */
+.product-controls { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.product-controls > :is(input, select) { min-width:0; max-width:100%; width:auto; }
+.product-controls > button { white-space:normal; }
+.plan-title { margin:0; }
+.plan-desc { margin:0; }
+.plan-assignment { min-width:0; flex:1; display:grid; gap:6px; }
+.plan-legacy { font-size:.86rem; margin-top:.5rem; }
+.plan-legacy :is(summary,p) { overflow-wrap:anywhere; }
+.plan-day-row :is(.chip-btn, strong) { overflow-wrap:anywhere; }
+/* The explorer scrollport itself starts below the top bar. Sticky inset
+   must not compound the scrollport padding and cover the first result. */
+#explorer-scroll {
+  position:absolute; inset:var(--header-inset, 62px) 0 0; height:auto;
+  padding-top:0; scroll-padding-block-start:12rem;
+}
+#explorer-scroll .explorer-sticky { top:0; }
+#explorer-scroll .explorer-seg-track { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media (max-width:520px) {
+  #explorer-scroll .explorer-seg-track { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.song-main-action {
+  flex:1; min-width:0; width:100%; text-align:left; color:inherit; border:0; background:none; padding:0;
+  display:flex; align-items:center; gap:10px;
+}
+.song-main-action :is(.song-row-title,.song-row-preview) { display:block; }
+.song-row { cursor:default; }
+.song-main-action { cursor:pointer; }
+.setlists-panel { margin:8px 12px 20px; padding:14px; display:grid; gap:10px; }
+.setlists-panel h2,.setlists-panel h3 { margin:.25rem 0; }
+.setlists-panel ol { margin:0; padding:0; list-style:none; }
+.setlist-song-row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:space-between;
+  padding:7px 0; border-top:1px solid var(--border);
+}
+.setlist-song-row > button { text-align:left; white-space:normal; }
+.song-setlist-tools { padding:6px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.song-setlist-tools small { width:100%; color:var(--text-secondary); }
+#dlg-add-song > .product-controls { margin-bottom:8px; }
+#dlg-add-song .note-label:not(:first-child) { display:block; margin-top:6px; }
+.study .editor-set { display:grid; gap:6px; min-width:0; border:0; padding:0; margin:0; }
+.study .editor-set legend { padding:0 0 5px; font-weight:600; }
+.study .study-list { padding-inline-start:24px; }
+.study .study-list li { margin-bottom:11px; }
+.study .study-list li button { margin-top:4px; }
+.study .study-intro { margin:0; }
+.study .study-ref { display:flex; flex-wrap:wrap; gap:4px; }
+.study .study-ref button { padding:4px 10px; }
+.study .study-dictionary-entry { border-bottom:1px solid var(--border); padding-bottom:10px; }
+.study .study-dictionary-entry p { margin:4px 0 7px; }
+.study .study-overflow { overflow-wrap:anywhere; }
+.study :is(.study-buttons,.product-controls) { flex-wrap:wrap; }
+:is(#song-search-area,#songs-list,#setlists-panel,#setlist-details,#btn-undo-song-delete,
+    #btn-song-add-set,#btn-song-next-set,#btn-song-edit-current,#song-setlist-select,#song-setlist-label,
+    #song-setlist-context,#btn-copy-custom-song,#btn-delete-custom-song,.study button)[hidden] { display:none; }
+.study .study-route-status:not(:empty) { padding:0 16px 8px; }

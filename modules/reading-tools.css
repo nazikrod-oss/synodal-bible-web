@@ -1,0 +1,19 @@
+/* Shared reader actions: nested dialogs remain in the native top layer. */
+.reading-dialog .sheet-head { align-items: flex-start; }
+.reading-dialog-body { display: grid; gap: .75rem; min-width: 0; padding: 0 1rem 1rem; }
+.reading-dialog-body textarea, #tts-voice-select {
+  width: 100%; color: var(--text-primary); background: var(--surface-elevated);
+  border: 1px solid var(--border); border-radius: .6rem; padding: .6rem; font: inherit;
+}
+.reading-dialog-body textarea { min-height: 7rem; resize: vertical; }
+.reading-dialog-body canvas {
+  width: 100%; max-height: 52vh; max-height: 52dvh; object-fit: contain; display: block;
+  background: var(--surface); border-radius: .45rem;
+}
+.reading-dialog-body .quote-plain-text { margin: 0; max-height: 8rem; overflow: auto; overflow-wrap: anywhere; }
+.reading-dialog-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+#tts-voice-select { margin-top: .35rem; }
+#tts-voice-status { min-block-size: 1.2em; }
+#tts-mini-bar .tts-mini-label { min-inline-size: 0; overflow-wrap: anywhere; }
+#btn-verse-listen { min-block-size: 36px; }
+@media(prefers-reduced-motion: reduce) { .verse-item.is-jump-target { animation: none; } }
