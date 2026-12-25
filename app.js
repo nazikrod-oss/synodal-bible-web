@@ -186,6 +186,7 @@ import * as studyModel from './modules/study-model.mjs';
     bottomBarStyle: 'FLOATING_PILL',
     springButtons:false, glassNavigation:false,
     aurora: false,
+    snow: true,
     customThemeEnabled: false,
     customBg: '#0e1116',
     customText: '#f5f7fa',
@@ -606,6 +607,12 @@ import * as studyModel from './modules/study-model.mjs';
     $('chk-spring').checked = state.springButtons;
     $('chk-lens').checked = state.glassNavigation;
     root.dataset.aurora = state.aurora ? 'on' : 'off';
+    const snowEnabled = state.snow !== false;
+    root.dataset.snow = snowEnabled ? 'on' : 'off';
+    const snowButton = $('btn-snow-toggle');
+    snowButton.setAttribute('aria-pressed',String(snowEnabled));
+    snowButton.classList.toggle('is-active',snowEnabled);
+    snowButton.title = snowEnabled ? 'Выключить новогодний снег' : 'Включить новогодний снег';
 
     const baseTheme = THEMES.find((t) => t.id === state.themeMode) || THEMES[0] || {
       isDark: true, bgTop: '#000000', bgMid: '#050507', bgBottom: '#000000',
@@ -769,7 +776,7 @@ import * as studyModel from './modules/study-model.mjs';
       ...state.pinnedTabs.map((id) => PINNABLE_TABS.find((p) => p.id === id)).filter(Boolean),
       { id: 'menu', label: 'Меню' }
     ];
-    const existing = new Map(Array.from(nav.children, (button) => [button.dataset.navId, button]));
+    const existing = new Map(Array.from(nav.children).filter(button => button.hasAttribute('data-nav-id')).map(button => [button.dataset.navId, button]));
     const focusedId = nav.contains(document.activeElement) ? document.activeElement.dataset.navId : null;
     items.forEach((item, index) => {
       const isMenuSub = ['plans', 'search', 'saved', 'settings'].includes(item.id);
@@ -976,7 +983,24 @@ import * as studyModel from './modules/study-model.mjs';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'chip-btn' + (opt.id === currentId ? ' is-selected' : '');
-      btn.textContent = opt.title;
+      if (opt.css && (containerId === 'font-family-row' || containerId === 'quick-aa-fonts')) {
+        const sample = document.createElement('span');
+        sample.className = 'font-card-sample';
+        sample.style.fontFamily = opt.css;
+        sample.textContent = 'Аа Бб';
+        sample.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'font-card-name';
+        label.textContent = ({SERIF:'PT Serif',LORA:'Lora',PHILOSOPHER:'Philosopher',SANS:'PT Sans',CONDENSED:'PT Sans Narrow',MONO:'PT Mono'})[opt.id] || opt.title;
+        const sub = document.createElement('span');
+        sub.className = 'font-card-sub';
+        sub.textContent = opt.title;
+        btn.classList.add('font-card');
+        btn.append(sample,label);
+        if (sub.textContent !== label.textContent) btn.append(sub);
+      } else {
+        btn.textContent = opt.title;
+      }
       btn.dataset.chipId = opt.id;
       btn.setAttribute('aria-pressed', String(opt.id === currentId));
       btn.addEventListener('click', () => {
@@ -3557,6 +3581,14 @@ import * as studyModel from './modules/study-model.mjs';
     });
 
     $('chk-aurora').addEventListener('change', (e) => { state.aurora = e.target.checked; saveState(); applyAppearance(); });
+    $('btn-snow-toggle').addEventListener('click', () => {
+      state.snow = state.snow === false;
+      if (state.snow) $('winter-snow').classList.remove('is-settled');
+      saveState(); applyAppearance();
+    });
+    $('winter-snow').addEventListener('animationend', (e) => {
+      if (e.animationName === 'winter-snow-settle') $('winter-snow').classList.add('is-settled');
+    });
     $('chk-custom-theme').addEventListener('change', (e) => { state.customThemeEnabled = e.target.checked; saveState(); applyAppearance(); });
     $('clr-custom-bg').addEventListener('input', (e) => { state.customBg = e.target.value; saveState(); applyAppearance(); });
     $('clr-custom-text').addEventListener('input', (e) => { state.customText = e.target.value; saveState(); applyAppearance(); });
