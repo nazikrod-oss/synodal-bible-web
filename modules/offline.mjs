@@ -35,9 +35,9 @@ function button(label, title, action) {
 }
 
 const errors = {
-  quota: 'Не хватило места для офлайн-пакета.',
+  quota: 'Не хватило места на устройстве.',
   integrity: 'Файл не совпадает с текущей версией. Попробуйте позже.',
-  timeout: 'Ответ не получен. Проверьте сеть и обновите список.'
+  timeout: 'Ответ не получен. Проверьте сеть и нажмите «Проверить снова».'
 };
 
 export async function connectOffline({ canReload, flush }) {
@@ -51,7 +51,7 @@ export async function connectOffline({ canReload, flush }) {
   if (!list || !status || !refreshButton || !downloadAllButton || !banner || !updateButton) return;
   const sw = navigator.serviceWorker;
   if (!sw) {
-    status.textContent = 'Для офлайн-пакетов нужен совместимый браузер и безопасное подключение (HTTPS).';
+    status.textContent = 'Этот браузер не умеет скачивать тексты. Откройте сайт в Safari по адресу, который начинается с https.';
     return;
   }
   let registration;
@@ -88,12 +88,11 @@ export async function connectOffline({ canReload, flush }) {
       name.textContent = asset.label;
       const details = document.createElement('p');
       details.className = 'card-desc';
-      details.textContent = sizeLabel(asset.bytes) + ' · ' + (asset.stored ? 'Сохранено офлайн' : 'Не скачано');
+      details.textContent = sizeLabel(asset.bytes) + ' · ' + (asset.stored ? 'Скачано' : 'Не скачано');
       const actions = document.createElement('div');
       actions.className = 'settings-btn-row';
       const err = errorsById.get(asset.id);
       if (asset.stored) {
-        appendAction('Проверить', 'verify');
         appendAction('Удалить', 'remove');
       } else {
         appendAction(err ? 'Повторить' : 'Скачать', 'download');
@@ -119,13 +118,13 @@ export async function connectOffline({ canReload, flush }) {
       packages = value.packages;
       const stored = packages.filter(asset => asset.stored);
       const bytes = stored.reduce((size, asset) => size + asset.bytes, 0);
-      status.textContent = announcement || ('Сохранено ' + stored.length + ' из ' + packages.length +
-        (bytes ? ' · ' + sizeLabel(bytes) : '') + '. Браузер может освобождать место автоматически.');
+      status.textContent = announcement || ((stored.length === packages.length ? 'Всё скачано' : 'Скачано ' + stored.length + ' из ' + packages.length) +
+        (bytes ? ' (' + sizeLabel(bytes) + ')' : '') + '. Скачанное открывается без интернета. Если на устройстве кончится место, браузер может его удалить.');
       render();
     } catch {
       if (generation !== refreshGen) return;
-      status.textContent = registration?.waiting ? 'Примените обновление для управления офлайн-пакетами.' :
-        'Офлайн-пакеты пока недоступны. Обновите список или откройте приложение снова.';
+      status.textContent = registration?.waiting ? 'Сначала обновите приложение, потом можно будет скачивать тексты.' :
+        'Список пока не загрузился. Нажмите «Проверить снова» или откройте приложение ещё раз.';
       render();
     }
   }
@@ -158,8 +157,8 @@ export async function connectOffline({ canReload, flush }) {
     } finally {
       running = false;
       const summary = lastError ? (selected.length > 1 ? 'Готово ' + succeeded + ' из ' + selected.length + '. ' : '') + lastError :
-        action === 'download' ? 'Офлайн-пакеты скачаны и проверены.' :
-        action === 'verify' ? 'Целостность файла подтверждена.' : 'Пакет удалён с этого устройства.';
+        action === 'download' ? 'Скачано и проверено.' :
+        action === 'verify' ? 'Целостность файла подтверждена.' : 'Удалено с этого устройства.';
       await refresh(summary);
     }
   }
@@ -233,7 +232,7 @@ export async function connectOffline({ canReload, flush }) {
     worker.addEventListener('statechange', () => {
       showUpdate();
       if (worker.state === 'activated') void refresh();
-      if (worker.state === 'redundant' && !controller()) status.textContent = 'Не удалось подготовить офлайн-режим. Откройте приложение снова.';
+      if (worker.state === 'redundant' && !controller()) status.textContent = 'Не удалось подготовить чтение без интернета. Откройте приложение снова.';
     });
   }
 
@@ -251,7 +250,7 @@ export async function connectOffline({ canReload, flush }) {
       void refresh();
       void checkForUpdate();
     } else {
-      status.textContent = 'Подготавливаем офлайн-приложение…';
+      status.textContent = 'Готовим чтение без интернета…';
       void sw.ready.then(() => refresh());
     }
     setInterval(checkForUpdate, 30 * 60 * 1000);

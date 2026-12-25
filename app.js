@@ -2,6 +2,7 @@ import './themes.js';
 import {toPhone,fromPhone} from './modules/transfer.mjs';
 import './study.js';
 import { initEffects, updateLens } from './modules/effects.mjs';
+import { initSnow } from './modules/snow.mjs';
 import {
   EDITIONS, address, bookOf, chooseDailyVerse, createLatestTransaction, equivalentVerses, fromCrossReferenceKey,
   isEdition, legacyVerseId, localDaySeed, normalizeSearch, parseReference, readRoute, routeUrl,
@@ -39,9 +40,9 @@ import * as studyModel from './modules/study-model.mjs';
   ];
 
   const CORNER_STYLES = [
-    { id: 'SHARP', title: 'Строгие' },
-    { id: 'BALANCED', title: 'Умеренные' },
-    { id: 'ROUNDED', title: 'Мягкие' }
+    { id: 'SHARP', title: 'Прямые' },
+    { id: 'BALANCED', title: 'Слегка круглые' },
+    { id: 'ROUNDED', title: 'Круглые' }
   ];
 
   const BOTTOM_BAR_STYLES = [
@@ -60,12 +61,13 @@ import * as studyModel from './modules/study-model.mjs';
   ];
 
   const SETTINGS_CATEGORIES = [
-    { id: 'DESIGN', title: 'Дизайн и оформление', sub: 'Стиль интерфейса, палитры, акценты и скругления' },
-    { id: 'TYPOGRAPHY', title: 'Текст и типографика', sub: 'Шрифт, размер, интервалы, поля и номера стихов' },
-    { id: 'READER_BEHAVIOR', title: 'Экран и управление', sub: 'Жесты, полноэкранный режим и перелистывание' },
-    { id: 'AUDIO_AND_SONGS', title: 'Озвучка и Проводник', sub: 'Скорость чтения вслух, автопрокрутка и аккорды' },
-    { id: 'NAVIGATION', title: 'Нижняя навигация', sub: 'Вид панели и порядок закреплённых вкладок' },
-    { id: 'DATA_AND_ABOUT', title: 'Данные и о приложении', sub: 'Офлайн-кэш, резервная копия и приватность' }
+    { id: 'TYPOGRAPHY', title: 'Размер и вид текста', sub: 'Крупнее или мельче, другой шрифт, отступы' },
+    { id: 'DESIGN', title: 'Тема и цвета', sub: 'Тёмные и светлые темы, свои цвета' },
+    { id: 'EFFECTS', title: 'Снег и эффекты', sub: 'Снег, живой фон, пружинящие кнопки' },
+    { id: 'READER_BEHAVIOR', title: 'Жесты при чтении', sub: 'Листать главы пальцем, читать на весь экран' },
+    { id: 'AUDIO_AND_SONGS', title: 'Чтение вслух и песни', sub: 'Голос, скорость, аккорды' },
+    { id: 'NAVIGATION', title: 'Нижняя панель', sub: 'Какие кнопки показывать и как она выглядит' },
+    { id: 'DATA_AND_ABOUT', title: 'Без интернета и копия данных', sub: 'Скачать тексты, сохранить или перенести заметки' }
   ];
 
   const PINNABLE_TABS = [
@@ -97,6 +99,9 @@ import * as studyModel from './modules/study-model.mjs';
       "sw": "1.75"
     }
   ],
+    local: [
+      {d:'M10 3 Q10 11 2 12 Q10 13 10 21 Q11 13 19 12 Q11 11 10 3 Z M19 2 V8 M16 5 H22 M19 16 V21 M16.5 18.5 H21.5',sw:'1.65'}
+    ],
     explorer: [
       { d: 'M10.4,4.5C10.4,2.85 11.1,2.0 12,2.0C12.9,2.0 13.6,2.85 13.6,4.5', sw: '1.8' },
       { d: 'M12,4.7A8.5,8.5 0 1,0 12,21.7A8.5,8.5 0 1,0 12,4.7Z', sw: '1.85' },
@@ -173,6 +178,8 @@ import * as studyModel from './modules/study-model.mjs';
 
   const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
+  const narrowScreen = matchMedia('(max-width: 600px)');
+
   const DEFAULT_STATE = {
     translationId: 'synodal',
     secondaryTranslationId: 'rbo',
@@ -186,6 +193,7 @@ import * as studyModel from './modules/study-model.mjs';
     bottomBarStyle: 'FLOATING_PILL',
     springButtons:false, glassNavigation:false,
     aurora: false,
+    snowfall: false,
     customThemeEnabled: false,
     customBg: '#0e1116',
     customText: '#f5f7fa',
@@ -594,6 +602,36 @@ import * as studyModel from './modules/study-model.mjs';
     }
   }
 
+  let showSnow = null;
+  function applySnow() {
+    showSnow ||= initSnow($('app-shell'), $('bottom-nav'));
+    const on = state.snowfall === true;
+    showSnow(on, document.documentElement.style.colorScheme !== 'light');
+    $('btn-snow').setAttribute('aria-pressed', String(on));
+    $('btn-snow').classList.toggle('is-active', on);
+    $('chk-snow').checked = on;
+  }
+
+  function setSnow(on) {
+    state.snowfall = on;
+    saveState();
+    applySnow();
+  }
+
+  // Without word breaks a narrow justified column has wide gaps between the words.
+  let breaksWords = null;
+  function canBreakWords() {
+    if (breaksWords !== null) return breaksWords;
+    const probe = document.createElement('div');
+    probe.lang = 'ru';
+    probe.textContent = 'достопримечательность';
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:90px;font:16px/20px serif;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:normal';
+    document.body.append(probe);
+    breaksWords = probe.offsetHeight > 30;
+    probe.remove();
+    return breaksWords;
+  }
+
   // Apply all 23 Android themes + 14 accents + 5 visual styles + typography
   function applyAppearance() {
     const layoutAnchor = captureReaderAnchor() || recentReaderAnchor;
@@ -692,7 +730,7 @@ import * as studyModel from './modules/study-model.mjs';
     root.style.setProperty('--reader-size', `${state.fontSize}px`);
     root.style.setProperty('--reader-lh', String(state.lineHeight));
     root.style.setProperty('--reader-weight', state.fontWeight === 'MEDIUM' ? '500' : '400');
-    root.style.setProperty('--reader-align', state.textAlign === 'START' ? 'left' : 'justify');
+    root.style.setProperty('--reader-align', state.textAlign === 'START' || (narrowScreen.matches && !canBreakWords()) ? 'left' : 'justify');
     root.style.setProperty('--reader-pad-x', padMap[state.marginSize] || '16px');
     root.style.setProperty('--verse-gap', gapMap[state.verseSpacing] || '6px');
     root.style.setProperty('--reader-ls', lsMap[state.letterSpacing] || '0em');
@@ -704,6 +742,7 @@ import * as studyModel from './modules/study-model.mjs';
 
     syncSettingsControls();
     renderBottomNav();
+    applySnow();
     if (currentBible) {
       renderBooksGrid();
       renderIpadSidebar();
@@ -719,11 +758,14 @@ import * as studyModel from './modules/study-model.mjs';
     $('clr-custom-text').value = state.customText;
     $('clr-custom-accent').value = state.customAccent;
     $('rng-font-size').value = state.fontSize;
-    $('lbl-font-size').textContent = `${state.fontSize} px`;
+    $('lbl-font-size').textContent = state.fontSize;
     $('rng-font-size').setAttribute('aria-valuetext', state.fontSize + " пикселей");
     $('rng-line-height').value = state.lineHeight;
-    $('lbl-line-height').textContent = state.lineHeight.toFixed(2);
-    $('rng-line-height').setAttribute('aria-valuetext', state.lineHeight.toLocaleString("ru-RU"));
+    const gap = state.lineHeight < 1.45 ? 'маленькое' : state.lineHeight < 1.7 ? 'обычное' : 'большое';
+    $('lbl-line-height').textContent = gap;
+    $('rng-line-height').setAttribute('aria-valuetext', gap);
+    $('text-sample').className = `verses-list vnum-${state.verseNumStyle}${state.firstLineIndent ? ' first-indent' : ''}`;
+    $('text-align-note').hidden = !(state.textAlign !== 'START' && narrowScreen.matches && !canBreakWords());
     $('chk-first-indent').checked = state.firstLineIndent;
     $('chk-brackets').checked = state.showBrackets;
     $('chk-immersive-tap').checked = state.immersiveDoubleTap;
@@ -743,7 +785,7 @@ import * as studyModel from './modules/study-model.mjs';
       { id: 'GOLD', title: 'Золотой' },
       { id: 'EMERALD', title: 'Изумруд' },
       { id: 'CORAL', title: 'Коралл' },
-      { id: 'ACCENT', title: 'Акцент' }
+      { id: 'ACCENT', title: 'Как кнопки' }
     ], state.chordColor, (id) => { state.chordColor = id; saveState(); applyAppearance(); });
     renderSettingsHub();
     renderDesignOptions();
@@ -766,7 +808,7 @@ import * as studyModel from './modules/study-model.mjs';
     const activeSub = document.querySelector('.menu-subview.is-active')?.id?.replace('menu-view-', '') || '';
     const items = [
       { id: 'reader', label: 'Чтение' },
-      ...state.pinnedTabs.map((id) => PINNABLE_TABS.find((p) => p.id === id)).filter(Boolean),
+      ...(prefs.child?['books']:state.pinnedTabs).map((id) => PINNABLE_TABS.find((p) => p.id === id)).filter(Boolean),
       { id: 'menu', label: 'Меню' }
     ];
     const existing = new Map(Array.from(nav.children, (button) => [button.dataset.navId, button]));
@@ -819,6 +861,9 @@ import * as studyModel from './modules/study-model.mjs';
     ],
     TYPOGRAPHY: [
       { d: 'M4 7V5h16v2M12 5v14M9 19h6' }
+    ],
+    EFFECTS: [
+      { d: 'M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.3 4.4 12 7l2.7-2.6M9.3 19.6 12 17l2.7 2.6', sw: '1.6' }
     ],
     READER_BEHAVIOR: [
       { d: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' },
@@ -921,15 +966,17 @@ import * as studyModel from './modules/study-model.mjs';
     }
     hub.replaceChildren();
     const curTheme = THEMES.find((t) => t.id === state.themeMode)?.title || state.themeMode;
-    const curFont = FONTS.find((f) => f.id === state.fontFamily)?.title || 'Шрифт';
-    const curBar = BOTTOM_BAR_STYLES.find((b) => b.id === state.bottomBarStyle)?.title || '';
+    const curFont = FONTS.find((f) => f.id === state.fontFamily)?.title || '';
+    const effects = [[state.snowfall, 'снег'], [state.aurora, 'живой фон'], [state.springButtons, 'пружинящие кнопки'], [state.glassNavigation, 'стеклянное выделение']].filter(x => x[0]).map(x => x[1]);
+    const gestures = [[state.swipeChapters, 'листание пальцем'], [state.immersiveDoubleTap, 'на весь экран']].filter(x => x[0]).map(x => x[1]);
+    const listed = (names) => names.length ? 'Включено: ' + names.join(', ') : 'Всё выключено';
     const badges = {
-      DESIGN: state.customThemeEnabled ? 'Своя' : curTheme,
-      TYPOGRAPHY: `${curFont} • ${state.fontSize}`,
-      READER_BEHAVIOR: state.swipeChapters ? 'Свайпы вкл' : 'Кнопки',
-      AUDIO_AND_SONGS: state.showChords ? 'Аккорды вкл' : 'Без аккордов',
-      NAVIGATION: curBar,
-      DATA_AND_ABOUT: 'Офлайн'
+      TYPOGRAPHY: `Сейчас: размер ${state.fontSize}, шрифт «${curFont}»`,
+      DESIGN: 'Сейчас: ' + (state.customThemeEnabled ? 'свои цвета' : `«${curTheme}»`),
+      EFFECTS: listed(effects),
+      READER_BEHAVIOR: listed(gestures),
+      AUDIO_AND_SONGS: state.showChords ? 'Аккорды показаны' : 'Аккорды скрыты',
+      NAVIGATION: 'Сейчас: ' + state.pinnedTabs.map((id) => PINNABLE_TABS.find((t) => t.id === id)?.label).filter(Boolean).join(', ')
     };
     for (const cat of SETTINGS_CATEGORIES) {
       const row = document.createElement('button');
@@ -950,14 +997,17 @@ import * as studyModel from './modules/study-model.mjs';
       s.className = 'hub-row-sub';
       s.textContent = cat.sub;
       left.append(t, s);
-      const b = document.createElement('span');
-      b.className = 'hub-badge';
-      b.textContent = badges[cat.id] || '';
+      if (badges[cat.id]) {
+        const now = document.createElement('span');
+        now.className = 'hub-row-now';
+        now.textContent = badges[cat.id];
+        left.append(now);
+      }
       const chev = document.createElement('span');
       chev.className = 'hub-chev';
       chev.setAttribute('aria-hidden', 'true');
       chev.textContent = '›';
-      row.append(iconWrap, left, b, chev);
+      row.append(iconWrap, left, chev);
       row.addEventListener('click', () => {
         settingsHubScrollTop = $('menu-scroll').scrollTop;
         activeSettingsPanel = cat.id;
@@ -977,6 +1027,7 @@ import * as studyModel from './modules/study-model.mjs';
       btn.type = 'button';
       btn.className = 'chip-btn' + (opt.id === currentId ? ' is-selected' : '');
       btn.textContent = opt.title;
+      if (opt.css) btn.style.fontFamily = opt.css;
       btn.dataset.chipId = opt.id;
       btn.setAttribute('aria-pressed', String(opt.id === currentId));
       btn.addEventListener('click', () => {
@@ -1016,7 +1067,9 @@ import * as studyModel from './modules/study-model.mjs';
     });
 
     const tGrid = $('theme-grid');
+    const tLight = $('theme-grid-light');
     tGrid.replaceChildren();
+    tLight.replaceChildren();
     for (const t of THEMES) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1033,7 +1086,8 @@ import * as studyModel from './modules/study-model.mjs';
         saveState();
         applyAppearance();
       });
-      tGrid.appendChild(btn);
+      btn.setAttribute('aria-pressed', String(!state.customThemeEnabled && state.themeMode === t.id));
+      (t.isDark ? tGrid : tLight).appendChild(btn);
     }
 
     const aGrid = $('accent-grid');
@@ -1057,12 +1111,12 @@ import * as studyModel from './modules/study-model.mjs';
 
   function renderTypographyOptions() {
     renderChipRow('font-family-row', FONTS, state.fontFamily, (id) => { state.fontFamily = id; saveState(); applyAppearance(); });
-    renderChipRow('font-weight-row', [{ id: 'REGULAR', title: 'Обычное' }, { id: 'MEDIUM', title: 'Плотнее' }], state.fontWeight, (id) => { state.fontWeight = id; saveState(); applyAppearance(); });
-    renderChipRow('text-align-row', [{ id: 'START', title: 'По краю' }, { id: 'JUSTIFY', title: 'По ширине' }], state.textAlign, (id) => { state.textAlign = id; saveState(); applyAppearance(); });
+    renderChipRow('font-weight-row', [{ id: 'REGULAR', title: 'Обычное' }, { id: 'MEDIUM', title: 'Толще' }], state.fontWeight, (id) => { state.fontWeight = id; saveState(); applyAppearance(); });
+    renderChipRow('text-align-row', [{ id: 'START', title: 'Ровно слева' }, { id: 'JUSTIFY', title: 'Ровно с двух сторон' }], state.textAlign, (id) => { state.textAlign = id; saveState(); applyAppearance(); });
     renderChipRow('margins-row', [{ id: 'NARROW', title: 'Узкие' }, { id: 'NORMAL', title: 'Обычные' }, { id: 'WIDE', title: 'Широкие' }], state.marginSize, (id) => { state.marginSize = id; saveState(); applyAppearance(); });
-    renderChipRow('verse-spacing-row', [{ id: 'COMPACT', title: 'Плотное' }, { id: 'NORMAL', title: 'Обычное' }, { id: 'SPACIOUS', title: 'Просторное' }], state.verseSpacing, (id) => { state.verseSpacing = id; saveState(); applyAppearance(); });
-    renderChipRow('letter-spacing-row', [{ id: 'TIGHT', title: 'Плотное' }, { id: 'NORMAL', title: 'Обычное' }, { id: 'RELAXED', title: 'Воздушное' }], state.letterSpacing, (id) => { state.letterSpacing = id; saveState(); applyAppearance(); });
-    renderChipRow('verse-num-style-row', [{ id: 'CLASSIC', title: 'Акцент' }, { id: 'SUPERSCRIPT', title: 'Надстрочный' }, { id: 'SUBTLE', title: 'Тихий' }, { id: 'HIDDEN', title: 'Скрыть' }], state.verseNumStyle, (id) => { state.verseNumStyle = id; saveState(); applyAppearance(); });
+    renderChipRow('verse-spacing-row', [{ id: 'COMPACT', title: 'Маленькое' }, { id: 'NORMAL', title: 'Обычное' }, { id: 'SPACIOUS', title: 'Большое' }], state.verseSpacing, (id) => { state.verseSpacing = id; saveState(); applyAppearance(); });
+    renderChipRow('letter-spacing-row', [{ id: 'TIGHT', title: 'Маленькое' }, { id: 'NORMAL', title: 'Обычное' }, { id: 'RELAXED', title: 'Большое' }], state.letterSpacing, (id) => { state.letterSpacing = id; saveState(); applyAppearance(); });
+    renderChipRow('verse-num-style-row', [{ id: 'CLASSIC', title: 'Яркие' }, { id: 'SUPERSCRIPT', title: 'Маленькие сверху' }, { id: 'SUBTLE', title: 'Бледные' }, { id: 'HIDDEN', title: 'Без номеров' }], state.verseNumStyle, (id) => { state.verseNumStyle = id; saveState(); applyAppearance(); });
   }
 
   function renderNavOptions() {
@@ -1079,6 +1133,12 @@ import * as studyModel from './modules/study-model.mjs';
       sub.textContent = st.sub;
       left.append(strong, sub);
       btn.appendChild(left);
+      btn.setAttribute('aria-pressed', String(state.bottomBarStyle === st.id));
+      if (state.bottomBarStyle === st.id) {
+        const chk = document.createElement('strong');
+        chk.textContent = '✓';
+        btn.appendChild(chk);
+      }
       btn.addEventListener('click', () => { state.bottomBarStyle = st.id; saveState(); applyAppearance(); });
       bList.appendChild(btn);
     }
@@ -1445,7 +1505,34 @@ import * as studyModel from './modules/study-model.mjs';
         openVerseDialog(book, chIdx, vIdx, rawText);
       });
       row.appendChild(action);
-      row.addEventListener('click', () => {
+      let firstTap;
+      row.addEventListener('click', async () => {
+        if(prefs.tap!=='default' && !prefs.child) {
+          if(!firstTap){
+            firstTap=setTimeout(()=>{
+              firstTap=null;
+              if(row.isConnected && !document.querySelector('dialog[open]') && window.getSelection()?.isCollapsed)
+                openVerseDialog(book,chIdx,vIdx,rawText);
+            },300);
+            return;
+          }
+          clearTimeout(firstTap);firstTap=null;
+          const ref=verseReference(book,chIdx,vIdx), text=formatVerseText(rawText,book,chIdx,vIdx);
+          if(prefs.tap==='copy'){
+            try { await navigator.clipboard.writeText(text+' — '+ref);showToast('Стих скопирован'); }
+            catch { showToast('Не удалось скопировать стих'); }
+            return;
+          }
+          const bookmark=prefs.tap==='bookmark',items=bookmark?state.bookmarks:state.highlights;
+          const remove=Boolean(items[key]);
+          if(remove) delete items[key];
+          else items[key]=bookmark?{bookNr:book.nr,chIdx,vIdx,translationId:state.translationId,ref,text}:'gold';
+          if(await saveState()){
+            renderChapter(null,getActiveChapterScrollOffset());
+            showToast(bookmark?(remove?'Закладка удалена':'Стих в закладках'):(remove?'Выделение снято':'Стих выделен'));
+          }
+          return;
+        }
         const selection = window.getSelection?.();
         if (selection && !selection.isCollapsed && row.contains(selection.anchorNode)) return;
         openVerseDialog(book, chIdx, vIdx, rawText);
@@ -1486,9 +1573,11 @@ import * as studyModel from './modules/study-model.mjs';
     const book = getBook(state.bookNr);
     if (!book) return;
     const meta = TRANSLATIONS.find((t) => t.id === state.translationId) || TRANSLATIONS[0];
-    $('top-bar-title').textContent = `${book.name} ${state.chapterIdx + 1}`;
+    // A long name would push the chapter number out of a phone's bar.
+    const place = narrowScreen.matches ? BOOK_ABBREVS[book.nr] || book.name : book.name;
+    $('top-bar-title').textContent = `${place} ${state.chapterIdx + 1}`;
     $('btn-translation-label').textContent = meta.short;
-    $('btn-open-books').setAttribute('aria-label', $('top-bar-title').textContent + '. Выбрать книгу и главу');
+    $('btn-open-books').setAttribute('aria-label', `${book.name} ${state.chapterIdx + 1}. Выбрать книгу и главу`);
     $('btn-translation').setAttribute('aria-label', meta.short + ' — ' + meta.title + '. Выбрать перевод');
   }
 
@@ -1574,8 +1663,11 @@ import * as studyModel from './modules/study-model.mjs';
     const first = $('verses-list').querySelector('.chapter-block[data-book-nr="' + checked.bookNr + '"][data-ch-idx="' + checked.chIdx + '"]');
     const row = first?.querySelector('[data-vidx="' + checked.vIdx + '"]');
     if (!row) return false;
-    const to = targetScrollTop(scroller.scrollTop, scroller.getBoundingClientRect().top, scroller.clientHeight,
-      row.getBoundingClientRect().top, checked.viewportRatio);
+    // The start of a chapter is its heading, not the first verse under the bar.
+    const to = checked.vIdx === 0 && checked.viewportRatio === 0
+      ? (first === $('verses-list').firstElementChild ? 0 : first.offsetTop)
+      : targetScrollTop(scroller.scrollTop, scroller.getBoundingClientRect().top, scroller.clientHeight,
+        row.getBoundingClientRect().top, checked.viewportRatio);
     if (to === null) return false;
     suppressAutoPrependUntil = performance.now() + 700;
     scroller.scrollTop = to;
@@ -2139,6 +2231,9 @@ import * as studyModel from './modules/study-model.mjs';
         item.append(title, body);
         item.addEventListener('click', () => {
           $('dlg-verse').close();
+          referenceTrail.push(selected);
+          if(referenceTrail.length>20) referenceTrail.shift();
+          showOrigin();
           openEditionLocation(edition, bn, c - 1, v - 1);
         });
         frag.append(item);
@@ -3065,12 +3160,121 @@ import * as studyModel from './modules/study-model.mjs';
   });
 
   // Navigation & Sliding Glass Menu Sheet
+  const referenceTrail=[];
+  let localAnalyze;
+  const homeTitles={reader:'Продолжить чтение',plans:'Планы чтения',daily:'Стих дня',saved:'Закладки и заметки',
+    local:'ИИ без сети',search:'Поиск',books:'Книги Библии',explorer:'Проводник'};
+  const prefs={items:['reader','plans','daily','saved','local'],start:false,child:false,tap:'default'};
+  try {
+    const saved=JSON.parse(localStorage.getItem('reader-controls-v1'));
+    if(Array.isArray(saved?.items)){
+      prefs.items=[...new Set(saved.items.filter(k=>Object.hasOwn(homeTitles,k)))];
+      prefs.start=saved.start===true;
+      prefs.child=saved.child===true;
+      if(['default','bookmark','highlight','copy'].includes(saved.tap)) prefs.tap=saved.tap;
+    }
+  } catch {}
+  function updateControls(){
+    document.documentElement.classList.toggle('kids-reading',prefs.child);
+    try { localStorage.setItem('reader-controls-v1',JSON.stringify(prefs)); }
+    catch { showToast('Не удалось сохранить настройки'); }
+    renderBottomNav();
+  }
+  function showOrigin(){
+    const button=$('back-reference'), item=referenceTrail.at(-1);
+    button.hidden=!item;
+    button.textContent=item?'← '+item.ref:'';
+    button.onclick=()=>{
+      const origin=referenceTrail.pop();
+      showOrigin();
+      if(origin) openEditionLocation(origin.edition,origin.book.nr,origin.chIdx,origin.vIdx);
+    };
+  }
+  function toolsPanel(mode){
+    const dialog=$('reading-tools'), box=$('tools-content');
+    box.replaceChildren();
+    $('tools-heading').textContent=mode==='local'?'ИИ без сети':mode==='setup'?'Настройка главной':prefs.child?'Истории для детей':'Главная';
+    const make=(tag,label,parent=box)=>{
+      const element=document.createElement(tag); element.textContent=label;parent.append(element);return element;
+    };
+    const button=(label,action,parent=box)=>{
+      const b=make('button',label,parent); b.type='button'; b.className='chip-btn'; b.onclick=action; return b;
+    };
+    const toggle=(label,checked,change)=>{
+      const row=make('label',''),input=make('input','',row);
+      input.type='checkbox';input.checked=checked;input.onchange=()=>{change(input.checked);updateControls()};
+      make('span',label,row);return row;
+    };
+    function go(id){
+      if(id==='local') return toolsPanel(id);
+      dialog.close();
+      if(['reader','books','explorer'].includes(id)) switchTab(id);
+      else {switchTab('menu');openMenuSubview(id)}
+    }
+    if(mode==='local'){
+      make('p','Локальная модель подберёт стихи Синодального перевода и выделит главные мысли. Результаты приблизительные.');
+      const text=make('textarea','');text.rows=4;text.maxLength=20000;text.placeholder='Тема или текст заметки';text.setAttribute('aria-label',text.placeholder);
+      const run=button('Разобрать без интернета',async()=>{
+        if(!text.value.trim())return text.focus();
+        run.disabled=true; results.textContent='Ищу на устройстве…';
+        try{
+          if(!localAnalyze){
+            const {readModel}=await import('./modules/local-study.mjs');
+            const res=await fetch('scripture.lsa');
+            if(!res.ok)throw Error();
+            localAnalyze=readModel(await res.arrayBuffer());
+          }
+          const bible=await loadBible('synodal');
+          const {best,lines}=localAnalyze(text.value,(b,c,v)=>getBook(b,bible)?.chapters?.[c]?.[v]);
+          results.replaceChildren();
+          if(!best.length) results.textContent='Попробуйте другие слова';
+          lines.forEach(line=>make('p','• '+line,results));
+          for(const {book,chapter,verse} of best){
+            const bk=getBook(book,bible), value=bk?.chapters?.[chapter]?.[verse];
+            if(value) button(verseReference(bk,chapter,verse)+' · '+value,()=>{
+              dialog.close();openEditionLocation('synodal',book,chapter,verse);
+            },results);
+          }
+        } catch { results.textContent='Для первого запуска откройте сайт с интернетом и скачайте Синодальный перевод.'; }
+        finally { run.disabled=false; }
+      });
+      const results=make('div','');results.setAttribute('aria-live','polite');
+    } else if(mode==='setup'){
+      toggle('Открывать главную при запуске',prefs.start,v=>prefs.start=v);
+      toggle('Детский режим · крупный текст и простое меню',prefs.child,v=>prefs.child=v);
+      const select=make('select','',make('label','Двойное нажатие на стих'));
+      for(const [id,title] of Object.entries({default:'Как в настройках чтения',bookmark:'Закладка',highlight:'Выделение',copy:'Копирование'})) {
+        const option=make('option',title,select);option.value=id;option.selected=prefs.tap===id;
+      }
+      select.onchange=()=>{prefs.tap=select.value;updateControls()};
+      make('strong','Блоки и порядок');
+      for(const id of new Set([...prefs.items,...Object.keys(homeTitles)])){
+        const row=toggle(homeTitles[id],prefs.items.includes(id),v=>{
+          prefs.items=v?[...prefs.items,id]:prefs.items.filter(k=>k!==id);toolsPanel('setup');
+        });
+        const pos=prefs.items.indexOf(id);
+        if(pos>0) button('Выше',()=>{prefs.items.splice(pos,1);prefs.items.splice(pos-1,0,id);updateControls();toolsPanel('setup')},row);
+      }
+      button('Готово',()=>toolsPanel('home'));
+    } else if(prefs.child){
+      for(const [title,b,c,v] of [['Сотворение мира',1,1,1],['Ноев ковчег',1,6,1],['Давид и Голиаф',9,17,1],
+        ['Рождение Иисуса',42,2,1],['Добрый самарянин',42,10,25],['Заблудившаяся овечка',42,15,3]]){
+        button(title,()=>{dialog.close();openLocation(b,c-1,v-1)});
+      }
+      button('Выйти из детского режима',()=>{prefs.child=false;updateControls();dialog.close()});
+    } else {
+      prefs.items.forEach(id=>button(homeTitles[id],()=>go(id)));
+      button('Настроить главную',()=>toolsPanel('setup'));
+    }
+    if(!dialog.open) dialog.showModal();
+  }
+
   const MENU_SECTIONS = [
-    { id: 'search', icon: 'search', title: 'Поиск по Библии', sub: 'Мгновенный офлайн-поиск и переход по ссылке' },
-    { id: 'plans', icon: 'plans', title: 'Планы чтения', sub: '8 планов, серия чтения и календарь месяца' },
-    { id: 'daily', icon: 'daily', title: 'Стих дня', sub: 'Ежедневный стих и генератор открыток' },
-    { id: 'saved', icon: 'saved', title: 'Закладки и заметки', sub: 'Все сохранённые стихи, выделения и мысли' },
-    { id: 'settings', icon: 'settings', title: 'Настройки', sub: 'Стекло, 23 палитры, шрифты и офлайн-кэш' }
+    { id: 'search', icon: 'search', title: 'Поиск по Библии', sub: 'Слова и ссылки на стихи' },
+    { id: 'plans', icon: 'plans', title: 'Планы чтения', sub: 'Серия и календарь' },
+    { id: 'daily', icon: 'daily', title: 'Стих дня', sub: 'Читать или поделиться' },
+    { id: 'saved', icon: 'saved', title: 'Закладки и заметки', sub: 'Стихи, цвета и мысли' },
+    { id: 'settings', icon: 'settings', title: 'Настройки', sub: 'Оформление и данные' }
   ];
 
   function openMenuSheet() {
@@ -3084,7 +3288,9 @@ import * as studyModel from './modules/study-model.mjs';
     if (!state.pinnedTabs.includes('books')) extraTabs.push({ id: 'tab:books', icon: 'books', title: 'Книги Библии', sub: 'Быстрый переход по книгам, главам и стихам' });
     if (!state.pinnedTabs.includes('explorer')) extraTabs.push({ id: 'tab:explorer', icon: 'explorer', title: 'Проводник', sub: '1024 песни с аккордами и мои песни' });
 
-    for (const item of [...extraTabs, ...Study.sections, ...MENU_SECTIONS]) {
+    const home={id:'home',icon:'reader',title:prefs.child?'Истории для детей':'Главная',sub:prefs.child?'Выбрать главу или выйти':'Блоки и детский режим'};
+    const ai={id:'local',icon:'local',title:'ИИ без сети',sub:'Найти стихи по смыслу'};
+    for (const item of prefs.child ? [home] : [home,ai,...extraTabs, ...Study.sections, ...MENU_SECTIONS]) {
       const btn = document.createElement('button');
       btn.type = 'button';
       const isCur = item.id.startsWith('tab:')
@@ -3105,6 +3311,7 @@ import * as studyModel from './modules/study-model.mjs';
       btn.appendChild(txt);
       btn.addEventListener('click', () => {
         $('dlg-menu').close();
+        if(item===home||item===ai) return toolsPanel(item.id);
         if (Study.sections.includes(item)) {
           Study.open(item.id, {
             data: state, save: saveState, book: b => getBook(b)?.name || BOOK_ABBREVS[b], go: openLocation,
@@ -3244,7 +3451,7 @@ import * as studyModel from './modules/study-model.mjs';
     let touchStartX = 0, touchStartY = 0;
     const readerScroll = $('reader-scroll');
     readerScroll.addEventListener('dblclick', () => {
-      if (state.immersiveDoubleTap) $('app-shell').classList.toggle('is-immersive');
+      if ((prefs.tap==='default'||prefs.child) && state.immersiveDoubleTap) $('app-shell').classList.toggle('is-immersive');
     });
     readerScroll.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) {
@@ -3261,7 +3468,7 @@ import * as studyModel from './modules/study-model.mjs';
         return;
       }
       const now = Date.now();
-      if (state.immersiveDoubleTap && Math.abs(dx) < 12 && dy < 12 && now - lastTapTs < 280) {
+      if ((prefs.tap==='default'||prefs.child) && state.immersiveDoubleTap && Math.abs(dx) < 12 && dy < 12 && now - lastTapTs < 280) {
         $('app-shell').classList.toggle('is-immersive');
       }
       lastTapTs = now;
@@ -3556,6 +3763,15 @@ import * as studyModel from './modules/study-model.mjs';
       });
     });
 
+    $('btn-reset-text').addEventListener('click', () => {
+      if (!confirm('Вернуть обычный размер, шрифт и отступы? Заметки и закладки не изменятся.')) return;
+      for (const key of ['fontFamily', 'fontSize', 'lineHeight', 'fontWeight', 'textAlign', 'marginSize', 'verseSpacing', 'letterSpacing', 'verseNumStyle', 'firstLineIndent', 'showBrackets']) state[key] = DEFAULT_STATE[key];
+      saveState();
+      applyAppearance();
+      if (currentBible) renderChapter(null, getActiveChapterScrollOffset());
+      showToast('Обычный вид текста вернулся');
+    });
+
     $('chk-aurora').addEventListener('change', (e) => { state.aurora = e.target.checked; saveState(); applyAppearance(); });
     $('chk-custom-theme').addEventListener('change', (e) => { state.customThemeEnabled = e.target.checked; saveState(); applyAppearance(); });
     $('clr-custom-bg').addEventListener('input', (e) => { state.customBg = e.target.value; saveState(); applyAppearance(); });
@@ -3567,6 +3783,9 @@ import * as studyModel from './modules/study-model.mjs';
     $('chk-brackets').addEventListener('change', (e) => { state.showBrackets = e.target.checked; saveState(); renderChapter(null, getActiveChapterScrollOffset()); updateDailyVerse(); });
     $('chk-immersive-tap').addEventListener('change', (e) => { state.immersiveDoubleTap = e.target.checked; saveState(); });
     initEffects($('bottom-nav'));
+    $('btn-snow').addEventListener('click', () => setSnow(!state.snowfall));
+    $('chk-snow').addEventListener('change', e => setSnow(e.target.checked));
+    narrowScreen.addEventListener?.('change', () => { applyAppearance(); updateHeaderForCurrentLocation(); });
     for (const [id,key] of [['chk-spring','springButtons'],['chk-lens','glassNavigation']]) {
       $(id).addEventListener('change', e => {
         state[key] = e.target.checked;
@@ -3706,6 +3925,7 @@ import * as studyModel from './modules/study-model.mjs';
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     if (isIos && !isStandalone && !state.iosBannerDismissed) $('ios-banner').hidden = false;
 
+    document.documentElement.classList.toggle('kids-reading',prefs.child);
     initOfflinePackages();
 
     const availableTranslations = [...new Set([state.translationId, ...TRANSLATIONS.map(t => t.id)])];
@@ -3734,6 +3954,11 @@ import * as studyModel from './modules/study-model.mjs';
     updateDailyVerse();
     renderPlans();
 
+    const route=new URL(location.href).searchParams.get('quick');
+    if(!prefs.child && ['saved','search','plans'].includes(route)){
+      switchTab('menu');openMenuSubview(route);
+      history.replaceState(null,'',location.pathname);
+    } else if((prefs.start||prefs.child) && !document.querySelector('dialog[open]') && !location.hash) toolsPanel('home');
     try {
       const sResp = await fetch('data/songs.json');
       if (sResp.ok) { songs = await sResp.json(); renderSongsList(); }

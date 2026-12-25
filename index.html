@@ -57,6 +57,9 @@
         <button type="button" class="tool-seg-btn" id="btn-parallel-toggle" aria-controls="parallel-bar" aria-pressed="false" aria-label="Сравнение 2 переводов" title="Параллельное чтение">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 4.5v15" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>
         </button>
+        <button type="button" class="tool-seg-btn" id="btn-snow" aria-label="Снег" aria-pressed="false" title="Снег">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.3 4.4 12 7l2.7-2.6M9.3 19.6 12 17l2.7 2.6M4 10.9l3.6-1-.9-3.6M20 13.1l-3.6 1 .9 3.6M4 13.1l3.6 1-.9 3.6M20 10.9l-3.6-1 .9-3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <button type="button" class="tool-seg-btn" id="btn-tts-toggle" aria-label="Озвучить с видимого стиха" aria-pressed="false" title="Озвучить с видимого стиха">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5h3.2L12.2 5.5a.8.8 0 0 1 1.3.62v11.76a.8.8 0 0 1-1.3.62L7.7 14.5H4.5a1.5 1.5 0 0 1-1.5-1.5v-2a1.5 1.5 0 0 1 1.5-1.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M16.5 9.2a4.2 4.2 0 0 1 0 5.6M19 6.8a7.6 7.6 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
         </button>
@@ -108,6 +111,7 @@
         </div>
 
         <!-- Floating TTS Mini-Player Bar -->
+        <button type="button" class="chip-btn" id="back-reference" hidden></button>
         <div class="tts-mini-bar glass-bar" id="tts-mini-bar" hidden>
           <button type="button" class="tts-ctrl" id="btn-tts-prev" aria-label="Предыдущий стих">‹</button>
           <button type="button" class="tts-ctrl tts-play" id="btn-tts-pause" aria-label="Пауза">
@@ -285,200 +289,199 @@
 
             <!-- Sub-panel header -->
             <div class="sub-header glass-card" id="settings-sub-header" hidden>
-              <button type="button" class="back-inline-btn" id="btn-settings-back">← Настройки</button>
+              <button type="button" class="back-inline-btn" id="btn-settings-back">← Все настройки</button>
               <h3 class="sub-header-title" id="settings-sub-title" tabindex="-1">Раздел</h3>
             </div>
 
-            <!-- Panel: DESIGN -->
-            <div class="settings-panel" id="spanel-DESIGN" hidden>
+            <div class="settings-panel" id="spanel-TYPOGRAPHY" hidden>
+              <div class="glass-card text-sample" aria-hidden="true">
+                <div class="verses-list" id="text-sample"><div class="sample-verse"><span class="verse-num">1</span> В начале сотворил Бог небо и землю.</div><div class="sample-verse"><span class="verse-num">2</span> Земля же была безвидна и пуста, и тьма над бездною.</div></div>
+              </div>
               <div class="glass-card settings-card">
-                <h2>Стиль интерфейса</h2>
-                <p class="card-desc">Определяет, как выглядят карточки, рамки и фон.</p>
-                <div class="stack-options" id="visual-style-list"></div>
-                <div class="sub-label">Скругление углов</div>
-                <div class="font-row" id="corner-style-row"></div>
+                <h2>Размер и шрифт</h2>
+                <p class="card-desc">Меняйте и сразу смотрите на образец вверху.</p>
+                <div class="range-row">
+                  <div class="range-head"><label for="rng-font-size">Размер букв</label><strong id="lbl-font-size" aria-hidden="true">18</strong></div>
+                  <input type="range" id="rng-font-size" min="14" max="30" step="1" value="18">
+                </div>
+                <div class="range-row">
+                  <div class="range-head"><label for="rng-line-height">Расстояние между строками</label><strong id="lbl-line-height" aria-hidden="true">обычное</strong></div>
+                  <input type="range" id="rng-line-height" min="1.25" max="2.1" step="0.05" value="1.55">
+                </div>
+                <div class="sub-label">Шрифт</div>
+                <div class="font-row" id="font-family-row"></div>
+                <div class="sub-label">Толщина букв</div>
+                <div class="font-row" id="font-weight-row"></div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Стихи</h2>
+                <div class="sub-label">Номера стихов</div>
+                <div class="font-row" id="verse-num-style-row"></div>
+                <div class="sub-label">Расстояние между стихами</div>
+                <div class="font-row" id="verse-spacing-row"></div>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Переливающийся фон</strong>
-                    <span>Цвета текущей темы мягко и неспешно перетекают на фоне.</span>
-                  </div>
-                  <input type="checkbox" id="chk-aurora">
+                  <div><strong>Отступ в начале стиха</strong><span>Каждый стих начинается с небольшого отступа, как в бумажной книге.</span></div>
+                  <input type="checkbox" id="chk-first-indent">
+                </label>
+                <label class="toggle-row">
+                  <div><strong>Слова в скобках [ ]</strong><span>Показывать слова, которые переводчики добавили для ясности.</span></div>
+                  <input type="checkbox" id="chk-brackets" checked>
                 </label>
               </div>
-
               <div class="glass-card settings-card">
-                <div class="icon-sample">
-                  <img id="icon-sample" width="56" height="56" alt="" src="icons/icon-192.png">
-                  <div><h2>Палитра (23 темы)</h2>
-                    <p class="card-desc">Значок следует за темой. На iPhone уже добавленный ярлык может сохранить прежний вид.</p>
-                  </div>
-                </div>
-                <p class="card-desc">Готовые палитры на любой вкус — или соберите свою вручную.</p>
+                <h2>Строка и поля</h2>
+                <div class="sub-label">Края текста</div>
+                <div class="font-row" id="text-align-row"></div>
+                <p class="card-desc" id="text-align-note" hidden>На узком экране текст всегда идёт по левому краю: этот браузер не переносит русские слова, и между ними были бы большие пробелы.</p>
+                <div class="sub-label">Поля по бокам</div>
+                <div class="font-row" id="margins-row"></div>
+                <div class="sub-label">Расстояние между буквами</div>
+                <div class="font-row" id="letter-spacing-row"></div>
+              </div>
+              <button type="button" class="chip-btn settings-reset" id="btn-reset-text">Вернуть обычный вид текста</button>
+            </div>
+
+            <div class="settings-panel" id="spanel-DESIGN" hidden>
+              <div class="glass-card settings-card">
+                <h2>Тема</h2>
+                <p class="card-desc">Нажмите на тему, и она сразу включится.</p>
+                <div class="sub-label">Тёмные</div>
                 <div class="theme-grid" id="theme-grid"></div>
-                <div class="sub-label">Цвет акцента</div>
+                <div class="sub-label">Светлые</div>
+                <div class="theme-grid" id="theme-grid-light"></div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Цвет кнопок и выделения</h2>
+                <p class="card-desc">Первый кружок подбирает цвет сам, под тему.</p>
                 <div class="accent-grid" id="accent-grid"></div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Свои цвета</h2>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Свой конструктор цветов</strong>
-                    <span>Задайте фон, текст и акцент сами.</span>
-                  </div>
+                  <div><strong>Задать цвета самому</strong><span>Вместо готовой темы: выберите цвет фона, текста и кнопок.</span></div>
                   <input type="checkbox" id="chk-custom-theme">
                 </label>
                 <div id="custom-theme-box" class="custom-color-box" hidden>
                   <label><span>Фон</span><input type="color" id="clr-custom-bg" value="#0e1116"></label>
                   <label><span>Текст</span><input type="color" id="clr-custom-text" value="#f5f7fa"></label>
-                  <label><span>Акцент</span><input type="color" id="clr-custom-accent" value="#4ba3ff"></label>
+                  <label><span>Кнопки</span><input type="color" id="clr-custom-accent" value="#4ba3ff"></label>
+                </div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Вид карточек и панелей</h2>
+                <div class="stack-options" id="visual-style-list"></div>
+                <div class="sub-label">Углы</div>
+                <div class="font-row" id="corner-style-row"></div>
+              </div>
+              <div class="glass-card settings-card">
+                <div class="icon-sample">
+                  <img id="icon-sample" width="56" height="56" alt="" src="icons/icon-192.png">
+                  <div><h2>Значок приложения</h2>
+                    <p class="card-desc">Меняется вместе с темой. Если значок уже стоит на экране «Домой», он может остаться прежним.</p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Panel: TYPOGRAPHY -->
-            <div class="settings-panel" id="spanel-TYPOGRAPHY" hidden>
+            <div class="settings-panel" id="spanel-EFFECTS" hidden>
               <div class="glass-card settings-card">
-                <h2>Текст и типографика</h2>
-                <p class="card-desc">Подгоните шрифт, отступы и вид стихов так, чтобы глазам было легко.</p>
-                <div class="range-row">
-                  <div class="range-head"><label for="rng-font-size">Размер шрифта</label><strong id="lbl-font-size" aria-hidden="true">18 px</strong></div>
-                  <input type="range" id="rng-font-size" min="14" max="30" step="1" value="18">
-                </div>
-                <div class="range-row">
-                  <div class="range-head"><label for="rng-line-height">Межстрочный интервал</label><strong id="lbl-line-height" aria-hidden="true">1.55</strong></div>
-                  <input type="range" id="rng-line-height" min="1.25" max="2.1" step="0.05" value="1.55">
-                </div>
-                <div class="sub-label">Шрифт (кириллические книжные)</div>
-                <div class="font-row" id="font-family-row"></div>
-                <div class="sub-label">Насыщенность</div>
-                <div class="font-row" id="font-weight-row"></div>
-                <div class="sub-label">Выравнивание</div>
-                <div class="font-row" id="text-align-row"></div>
-                <div class="sub-label">Поля экрана</div>
-                <div class="font-row" id="margins-row"></div>
-                <div class="sub-label">Отступ между стихами</div>
-                <div class="font-row" id="verse-spacing-row"></div>
-                <div class="sub-label">Межбуквенный интервал</div>
-                <div class="font-row" id="letter-spacing-row"></div>
-                <div class="sub-label">Номера стихов</div>
-                <div class="font-row" id="verse-num-style-row"></div>
+                <h2>Снег и эффекты</h2>
+                <p class="card-desc">Только для красоты. Если телефон греется или быстро садится, выключите их.</p>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Красная строка</strong>
-                    <span>Небольшой отступ в начале каждого стиха, как в бумажной книге.</span>
-                  </div>
-                  <input type="checkbox" id="chk-first-indent">
+                  <div><strong>Снег</strong><span>Снежинки падают над страницей и ложатся на нижнюю панель. Ещё снег включается снежинкой вверху экрана.</span></div>
+                  <input type="checkbox" id="chk-snow">
                 </label>
                 <label class="toggle-row">
-                  <div>
-                    <strong>Вставки в скобках [ ]</strong>
-                    <span>Показывает редакционные вставки в квадратных скобках в доступных переводах.</span>
-                  </div>
-                  <input type="checkbox" id="chk-brackets" checked>
+                  <div><strong>Живой фон</strong><span>Цвета темы медленно переливаются на фоне.</span></div>
+                  <input type="checkbox" id="chk-aurora">
                 </label>
-              </div>
-            </div>
-
-            <!-- Panel: READER_BEHAVIOR -->
-            <div class="settings-panel" id="spanel-READER_BEHAVIOR" hidden>
-              <div class="glass-card settings-card">
-                <h2>Экран и управление</h2>
-                <label class="toggle-row">
-                  <div>
-                    <strong>Полноэкранное чтение по двойному тапу</strong>
-                    <span>Двойное нажатие по тексту скрывает верхнюю и нижнюю панели.</span>
-                  </div>
-                  <input type="checkbox" id="chk-immersive-tap" checked>
-                </label>
-                <label class="toggle-row">
-                  <div>
-                    <strong>Свайп влево/вправо для смены главы</strong>
-                    <span>Листайте главы горизонтальным свайпом, как страницы книги.</span>
-                  </div>
-                  <input type="checkbox" id="chk-swipe-chapters" checked>
-                </label>
-              </div>
-            </div>
-
-            <!-- Panel: AUDIO_AND_SONGS -->
-            <div class="settings-panel" id="spanel-AUDIO_AND_SONGS" hidden>
-              <div class="glass-card settings-card">
-                <h2>Озвучка и «Проводник»</h2>
-                <label class="toggle-row">
-                  <div>
-                    <strong>Аккорды в песеннике «Проводник»</strong>
-                    <span>Показывает аккорды над строчками. Их можно включить или скрыть и прямо в «Проводнике».</span>
-                  </div>
-                  <input type="checkbox" id="chk-song-chords" checked>
-                </label>
-                <div class="sub-label">Цвет аккордов</div>
-                <div class="font-row" id="chord-color-row"></div>
-                <div class="range-row" style="margin-top:10px">
-                  <div class="range-head"><label for="rng-tts-rate">Скорость озвучки глав</label><strong id="lbl-tts-rate" aria-hidden="true">1.0×</strong></div>
-                  <input type="range" id="rng-tts-rate" min="0.7" max="1.5" step="0.05" value="1.0">
-                </div>
-                <label for="tts-voice-select" class="sub-label">Русский голос</label>
-                <select id="tts-voice-select" aria-describedby="tts-voice-status"></select>
-                <p class="card-desc" id="tts-voice-status"></p>
-                <label class="toggle-row">
-                  <span><strong>Продолжать озвучку в следующей главе</strong></span>
-                  <input type="checkbox" id="chk-tts-auto-next">
-                </label>
-                <div class="range-row">
-                  <div class="range-head"><label for="rng-song-speed">Скорость автопрокрутки песен</label><strong id="lbl-song-speed" aria-hidden="true">1.0×</strong></div>
-                  <input type="range" id="rng-song-speed" min="0.5" max="2.5" step="0.1" value="1.0">
-                </div>
-              </div>
-            </div>
-
-            <!-- Panel: NAVIGATION -->
-            <div class="settings-panel" id="spanel-NAVIGATION" hidden>
-              <div class="glass-card settings-card">
-                <h2>Эффекты кнопок</h2>
                 <label class="toggle-row">
                   <div><strong>Пружинящие кнопки</strong><span>Кнопка слегка тянется за пальцем и возвращается на место.</span></div>
                   <input type="checkbox" id="chk-spring">
                 </label>
                 <label class="toggle-row">
-                  <div><strong>Жидкое стекло</strong><span>Сдвигайте стеклянное выделение между вкладками нижней панели.</span></div>
+                  <div><strong>Стеклянное выделение</strong><span>Выделение на нижней панели можно двигать пальцем между вкладками.</span></div>
                   <input type="checkbox" id="chk-lens">
                 </label>
               </div>
+            </div>
+
+            <div class="settings-panel" id="spanel-READER_BEHAVIOR" hidden>
               <div class="glass-card settings-card">
-                <h2>Вид нижней панели</h2>
-                <div class="stack-options" id="bottom-bar-style-list"></div>
-              </div>
-              <div class="glass-card settings-card">
-                <h2>Вкладки в нижней панели</h2>
-                <p class="card-desc">Выберите, какие разделы держать в быстром доступе между «Чтением» и «Меню» (от 1 до 3).</p>
-                <div class="font-row" id="pinned-tabs-row"></div>
+                <h2>Жесты при чтении</h2>
+                <label class="toggle-row">
+                  <div><strong>Листать главы пальцем</strong><span>Проведите влево или вправо, чтобы открыть соседнюю главу.</span></div>
+                  <input type="checkbox" id="chk-swipe-chapters" checked>
+                </label>
+                <label class="toggle-row">
+                  <div><strong>Чтение на весь экран</strong><span>Дважды нажмите на текст, и панели спрячутся. Нажмите ещё раз дважды, и они вернутся.</span></div>
+                  <input type="checkbox" id="chk-immersive-tap" checked>
+                </label>
               </div>
             </div>
 
-            <!-- Panel: DATA_AND_ABOUT -->
+            <div class="settings-panel" id="spanel-AUDIO_AND_SONGS" hidden>
+              <div class="glass-card settings-card">
+                <h2>Чтение вслух</h2>
+                <p class="card-desc">Включается кнопкой с динамиком вверху экрана.</p>
+                <div class="range-row">
+                  <div class="range-head"><label for="rng-tts-rate">Скорость чтения</label><strong id="lbl-tts-rate" aria-hidden="true">1.0×</strong></div>
+                  <input type="range" id="rng-tts-rate" min="0.7" max="1.5" step="0.05" value="1.0">
+                </div>
+                <label for="tts-voice-select" class="sub-label">Голос</label>
+                <select id="tts-voice-select" aria-describedby="tts-voice-status"></select>
+                <p class="card-desc" id="tts-voice-status"></p>
+                <label class="toggle-row">
+                  <div><strong>Читать дальше</strong><span>Когда глава закончится, начать следующую.</span></div>
+                  <input type="checkbox" id="chk-tts-auto-next">
+                </label>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Песни «Проводника»</h2>
+                <label class="toggle-row">
+                  <div><strong>Аккорды над словами</strong><span>Их можно включить или скрыть и в самой песне.</span></div>
+                  <input type="checkbox" id="chk-song-chords" checked>
+                </label>
+                <div class="sub-label">Цвет аккордов</div>
+                <div class="font-row" id="chord-color-row"></div>
+                <div class="range-row">
+                  <div class="range-head"><label for="rng-song-speed">Скорость прокрутки песни</label><strong id="lbl-song-speed" aria-hidden="true">1.0×</strong></div>
+                  <input type="range" id="rng-song-speed" min="0.5" max="2.5" step="0.1" value="1.0">
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-panel" id="spanel-NAVIGATION" hidden>
+              <div class="glass-card settings-card">
+                <h2>Какие кнопки показывать</h2>
+                <p class="card-desc">«Чтение» и «Меню» есть всегда. Между ними выберите от одной до трёх кнопок.</p>
+                <div class="font-row" id="pinned-tabs-row"></div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Вид панели</h2>
+                <div class="stack-options" id="bottom-bar-style-list"></div>
+              </div>
+            </div>
+
             <div class="settings-panel" id="spanel-DATA_AND_ABOUT" hidden>
               <div class="glass-card settings-card">
-                <h2>Офлайн-доступ и резервная копия</h2>
-                <p class="card-desc" id="offline-status-text" role="status">Подготавливаем список офлайн-пакетов…</p>
-                <ul id="offline-package-list" aria-label="Офлайн-пакеты"></ul>
+                <h2>Чтение без интернета</h2>
+                <p class="card-desc" id="offline-status-text" role="status">Проверяем, что уже скачано…</p>
+                <ul id="offline-package-list" aria-label="Что можно скачать"></ul>
                 <div class="settings-btn-row">
-                  <button type="button" class="primary-btn" id="btn-cache-all" disabled>Скачать всё офлайн</button>
-                  <button type="button" class="chip-btn" id="btn-offline-refresh" disabled>Обновить список</button>
-                  <button type="button" class="chip-btn" id="btn-undo-import" disabled>Отменить импорт копии</button>
-                  <button type="button" class="chip-btn" id="btn-forget-import" disabled>Удалить копию для отката</button>
+                  <button type="button" class="primary-btn" id="btn-cache-all" disabled>Скачать всё</button>
+                  <button type="button" class="chip-btn" id="btn-offline-refresh" disabled>Проверить снова</button>
                 </div>
-                <details class="exchange">
-                  <summary>Передача между устройствами</summary>
-                  <p class="card-desc">Выберите разделы целиком. JSON не зашифрован. Отправьте его через AirDrop или сохраните на накопитель. На другом устройстве нажмите «Загрузить копию» и объедините данные.</p>
-                  <label><input id="send-saved" type="checkbox"> Заметки, закладки и выделения</label>
-                  <label><input id="send-sermons" type="checkbox"> Конспекты и черновики без аудио</label>
-                  <label><input id="send-music" type="checkbox"> Свои песни, избранное и подборки</label>
-                  <div class="settings-btn-row">
-                    <button class="chip-btn" id="send-file" type="button">Поделиться</button>
-                    <button class="chip-btn" id="save-file" type="button">Сохранить файл</button>
-                  </div>
-                </details>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>Резервная копия</h2>
+                <p class="card-desc">Заметки, закладки и планы хранятся только на этом устройстве. Сохраните копию в файл, чтобы не потерять их. Файл не зашифрован.</p>
                 <div class="settings-btn-row">
                   <button type="button" class="chip-btn" id="btn-export-backup">Сохранить копию</button>
                   <button type="button" class="chip-btn" id="btn-import-backup">Загрузить копию</button>
                   <input type="file" id="inp-import-backup" accept="application/json" hidden>
+                  <button type="button" class="chip-btn" id="btn-undo-import" disabled>Вернуть как было до загрузки</button>
+                  <button type="button" class="chip-btn" id="btn-forget-import" disabled>Удалить прежние данные</button>
                 </div>
                 <div id="backup-recovery-row" hidden>
                   <p class="card-desc">Часть данных прежней версии не распознана. Можно сохранить исходную копию для восстановления или удалить её.</p>
@@ -487,9 +490,27 @@
                 </div>
               </div>
               <div class="glass-card settings-card">
-                <h2>Приватность и о приложении</h2>
-                <p class="card-desc">Регистрации и рекламы нет. Закладки, заметки, планы и история чтения хранятся в этом браузере, поэтому при очистке данных сайта они исчезнут. Скачанная копия не зашифрована. Копия для отката хранится до 24 часов и может быть удалена раньше.</p>
-                <p class="card-desc" style="margin-bottom:0">Синодальная Библия • iOS Web PWA • 4 перевода + 1024 песни «Проводника» + 29 237 исходных адресов в указателе перекрёстных ссылок.</p>
+                <h2>Перенос на другое устройство</h2>
+                <ol class="card-desc settings-steps">
+                  <li>Отметьте, что перенести.</li>
+                  <li>Нажмите «Поделиться» и отправьте файл, например через AirDrop. Он не зашифрован.</li>
+                  <li>На другом устройстве откройте этот же раздел и нажмите «Загрузить копию».</li>
+                </ol>
+                <div class="exchange">
+                  <label><input id="send-saved" type="checkbox"> Заметки, закладки и выделения</label>
+                  <label><input id="send-sermons" type="checkbox"> Конспекты и черновики без аудио</label>
+                  <label><input id="send-music" type="checkbox"> Свои песни, избранное и подборки</label>
+                  <div class="settings-btn-row">
+                    <button class="chip-btn" id="send-file" type="button">Поделиться</button>
+                    <button class="chip-btn" id="save-file" type="button">Сохранить файл</button>
+                  </div>
+                </div>
+              </div>
+              <div class="glass-card settings-card">
+                <h2>О приложении</h2>
+                <p class="card-desc">Синодальная Библия: 4 перевода и 1024 песни «Проводника».</p>
+                <p class="card-desc">Регистрации и рекламы нет. Если удалить приложение с экрана «Домой» или очистить данные сайта в Safari, заметки и закладки пропадут.</p>
+                <p class="card-desc" style="margin-bottom:0">После загрузки копии прежние данные хранятся до 24 часов, чтобы можно было вернуть всё как было. Телефон может удалить их и раньше.</p>
               </div>
             </div>
           </div>
@@ -530,6 +551,12 @@
     <div class="menu-sheet-list" id="menu-sheet-list"></div>
   </dialog>
 
+  <dialog class="sheet-dialog" id="reading-tools" aria-labelledby="tools-heading">
+    <div class="sheet-head"><h1 id="tools-heading">Главная</h1>
+      <form method="dialog"><button class="icon-close-btn" aria-label="Закрыть">✕</button></form>
+    </div>
+    <div id="tools-content"></div>
+  </dialog>
   <!-- MODAL 1: Translation Picker -->
   <dialog class="sheet-dialog" id="dlg-translation" closedby="any" tabindex="-1" aria-labelledby="dlg-trans-title">
     <div class="sheet-handle" aria-hidden="true"></div>

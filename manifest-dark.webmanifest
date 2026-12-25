@@ -21,5 +21,19 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Закладки и заметки",
+      "url": "./?quick=saved"
+    },
+    {
+      "name": "Поиск стиха",
+      "url": "./?quick=search"
+    },
+    {
+      "name": "Планы чтения",
+      "url": "./?quick=plans"
+    }
   ]
 }

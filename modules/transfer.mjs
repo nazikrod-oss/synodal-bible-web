@@ -16,7 +16,8 @@ export function fromPhone(packet) {
       const item={bookNr,chIdx,vIdx,text,ref,translationId:x.translationId||'synodal'};
       if(field==='notes') {
         if(typeof x.noteText!=='string') invalid();
-        item.note=lines([x.noteText,...rows(x.linkedVerses||[]).map(r=>r.bookName+' '+(r.chapterIndex+1)+':'+(r.verseIndex+1)+' '+r.previewText)]);
+        item.note=lines([x.noteText,...rows(x.linkedVerses||[]).map(r=>r.bookName+' '+(r.chapterIndex+1)+':'+(r.verseIndex+1)+' '+r.previewText),
+          x.aiAddition ? 'Дополнение ИИ:\n'+x.aiAddition : '']);
       }
       data[field][key]=item;
       if(x.tags?.length) data.savedTags[key]=[...new Set([...(data.savedTags[key]||[]),...rows(x.tags)])];
